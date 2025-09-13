@@ -184,11 +184,11 @@ function selectSuggestion(suggestion: { name: string; proteinPer100g: number }) 
 }
 
 function hideSuggestions() {
-  // Small delay to allow click events on suggestions
+  // Longer delay for mobile touch events
   setTimeout(() => {
     showSuggestions.value = false
     selectedSuggestionIndex.value = -1
-  }, 150)
+  }, 300)
 }
 
 function handleDeleteClick(id: string, event: Event) {
@@ -303,6 +303,7 @@ watch(foodEntries, saveEntries, { deep: true })
                   ? 'bg-rose-500/20 text-gray-800' 
                   : 'hover:bg-white/60 text-gray-700'
               ]"
+              @touchstart.prevent="selectSuggestion(suggestion)"
               @mousedown.prevent="selectSuggestion(suggestion)"
             >
               <span class="font-medium">{{ suggestion.name }}</span>
