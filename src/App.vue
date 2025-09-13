@@ -1,5 +1,8 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, watchEffect } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
+import IconChevronLeft from '~icons/heroicons/chevron-left'
+import IconChevronRight from '~icons/heroicons/chevron-right'
+import IconX from '~icons/heroicons/x-mark'
 
 interface FoodEntry {
   id: string
@@ -15,6 +18,7 @@ const foodName = ref('')
 const proteinPer100g = ref('')
 const amountEaten = ref('')
 const foodEntries = ref<FoodEntry[]>([])
+const pendingDelete = ref<string | null>(null)
 
 const currentDateString = computed(() => {
   return currentDate.value.toISOString().split('T')[0]
@@ -95,6 +99,23 @@ function addFood() {
   amountEaten.value = ''
 }
 
+function handleDeleteClick(id: string, event: Event) {
+  event.stopPropagation()
+  if (pendingDelete.value === id) {
+    // Second click - actually delete
+    foodEntries.value = foodEntries.value.filter(entry => entry.id !== id)
+    pendingDelete.value = null
+  } else {
+    // First click - show confirmation
+    pendingDelete.value = id
+  }
+}
+
+// Global click handler to reset pending delete
+function handleGlobalClick() {
+  pendingDelete.value = null
+}
+
 function removeEntry(id: string) {
   foodEntries.value = foodEntries.value.filter(entry => entry.id !== id)
 }
@@ -105,6 +126,14 @@ onMounted(() => {
   if (saved) {
     foodEntries.value = JSON.parse(saved)
   }
+  
+  // Add global click listener
+  document.addEventListener('click', handleGlobalClick)
+})
+
+// Cleanup on unmount
+onUnmounted(() => {
+  document.removeEventListener('click', handleGlobalClick)
 })
 
 // Save to localStorage whenever entries change
@@ -113,7 +142,6 @@ function saveEntries() {
 }
 
 // Watch for changes and save
-import { watch } from 'vue'
 watch(foodEntries, saveEntries, { deep: true })
 </script>
 
@@ -126,7 +154,7 @@ watch(foodEntries, saveEntries, { deep: true })
           @click="previousDay" 
           class="w-12 h-12 bg-white/60 backdrop-blur-lg border border-white/40 rounded-2xl flex items-center justify-center text-gray-600 hover:bg-white/80 hover:text-gray-800 transition-all duration-300 shadow-lg shadow-black/5 hover:shadow-xl hover:shadow-black/10"
         >
-          ‹
+          <IconChevronLeft class="w-5 h-5" />
         </button>
         <button 
           @click="goToToday" 
@@ -138,7 +166,7 @@ watch(foodEntries, saveEntries, { deep: true })
           @click="nextDay" 
           class="w-12 h-12 bg-white/60 backdrop-blur-lg border border-white/40 rounded-2xl flex items-center justify-center text-gray-600 hover:bg-white/80 hover:text-gray-800 transition-all duration-300 shadow-lg shadow-black/5 hover:shadow-xl hover:shadow-black/10"
         >
-          ›
+          <IconChevronRight class="w-5 h-5" />
         </button>
       </div>
 
@@ -146,7 +174,7 @@ watch(foodEntries, saveEntries, { deep: true })
       <div class="bg-white/50 backdrop-blur-xl rounded-3xl p-8 mb-8 md:mb-4 border border-white/30 shadow-2xl shadow-black/10">
         <input 
           v-model="foodName" 
-          placeholder="Food name" 
+          placeholder="Title" 
           class="w-full px-5 md:py-4 py-2 bg-white/70 backdrop-blur-sm border border-white/50 rounded-2xl text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-rose-300/50 focus:border-transparent transition-all duration-300 md:mb-4 mb-2 shadow-sm"
           @keyup.enter="addFood"
         />
@@ -154,7 +182,7 @@ watch(foodEntries, saveEntries, { deep: true })
           <input
             v-model.number="proteinPer100g"
             step="0.1"
-            placeholder="Contains (100g)" 
+            placeholder="Has (100g)" 
             class="px-5 md:py-4 py-2 bg-white/70 backdrop-blur-sm border border-white/50 rounded-2xl text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-rose-300/50 focus:border-transparent transition-all duration-300 shadow-sm"
             @keyup.enter="addFood"
           />
@@ -197,10 +225,18 @@ watch(foodEntries, saveEntries, { deep: true })
               </div>
             </div>
             <button 
-              @click="removeEntry(entry.id)" 
-              class="w-10 h-10 flex items-center justify-center text-gray-400 hover:text-rose-500 hover:bg-rose-50/70 rounded-xl transition-all duration-300 opacity-100 md:opacity-0 md:group-hover:opacity-100 backdrop-blur-sm"
+              @click="handleDeleteClick(entry.id, $event)" 
+              :class="[
+                'w-10 h-10 flex items-center justify-center rounded-xl transition-all duration-300 opacity-100 md:opacity-0 md:group-hover:opacity-100 backdrop-blur-sm',
+                pendingDelete === entry.id 
+                  ? 'text-red-500 bg-red-50/70 scale-110' 
+                  : 'text-gray-400 hover:text-rose-500 hover:bg-rose-50/70'
+              ]"
             >
-              ×
+              <IconX :class="[
+                'transition-all duration-300',
+                pendingDelete === entry.id ? 'w-6 h-6' : 'w-5 h-5'
+              ]" />
             </button>
           </div>
         </div>

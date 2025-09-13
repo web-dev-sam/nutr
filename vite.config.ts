@@ -5,6 +5,7 @@ import vue from '@vitejs/plugin-vue'
 import vueDevTools from 'vite-plugin-vue-devtools'
 import { VitePWA } from 'vite-plugin-pwa'
 import tailwindcss from '@tailwindcss/vite'
+import Icons from 'unplugin-icons/vite'
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -12,6 +13,10 @@ export default defineConfig({
     vue(),
     vueDevTools(),
     tailwindcss(),
+    Icons({
+      // experimental
+      autoInstall: true,
+    }),
     VitePWA({
       registerType: 'autoUpdate',
       workbox: {
