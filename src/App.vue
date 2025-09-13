@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
-import IconChevronLeft from '~icons/heroicons/chevron-left'
-import IconChevronRight from '~icons/heroicons/chevron-right'
-import IconX from '~icons/heroicons/x-mark'
+import IconChevronLeft from '~icons/lucide/chevron-left'
+import IconChevronRight from '~icons/lucide/chevron-right'
+import IconX from '~icons/lucide/x'
 
 interface FoodEntry {
   id: string
@@ -78,13 +78,13 @@ function goToToday() {
 }
 
 function addFood() {
-  if (!foodName.value || !proteinPer100g.value || !amountEaten.value) return
+  if (!proteinPer100g.value || !amountEaten.value) return
   
   const protein = (parseFloat(proteinPer100g.value) * parseFloat(amountEaten.value)) / 100
   
   const newEntry: FoodEntry = {
     id: Date.now().toString(),
-    name: foodName.value,
+    name: foodName.value || 'Unnamed',
     proteinPer100g: parseFloat(proteinPer100g.value),
     amountEaten: parseFloat(amountEaten.value),
     protein: Math.round(protein * 10) / 10,
@@ -114,10 +114,6 @@ function handleDeleteClick(id: string, event: Event) {
 // Global click handler to reset pending delete
 function handleGlobalClick() {
   pendingDelete.value = null
-}
-
-function removeEntry(id: string) {
-  foodEntries.value = foodEntries.value.filter(entry => entry.id !== id)
 }
 
 onMounted(() => {
