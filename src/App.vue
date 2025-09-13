@@ -125,6 +125,35 @@ onMounted(() => {
   
   // Add global click listener
   document.addEventListener('click', handleGlobalClick)
+  
+  // PWA Install prompt debugging
+  let deferredPrompt: any = null
+  
+  window.addEventListener('beforeinstallprompt', (e: Event) => {
+    console.log('🎉 PWA Install prompt available!')
+    e.preventDefault()
+    deferredPrompt = e
+    
+    // For debugging - show an alert that install is available
+    console.log('Install prompt captured - you can now install the PWA')
+    
+    // Optionally trigger it after user interaction
+    setTimeout(() => {
+      if (deferredPrompt) {
+        console.log('Triggering install prompt...')
+        ;(deferredPrompt as any).prompt()
+        ;(deferredPrompt as any).userChoice.then((choiceResult: any) => {
+          console.log('User choice:', choiceResult.outcome)
+          deferredPrompt = null
+        })
+      }
+    }, 3000) // Wait 3 seconds then auto-trigger for testing
+  })
+  
+  window.addEventListener('appinstalled', () => {
+    console.log('🎉 PWA was installed successfully!')
+    deferredPrompt = null
+  })
 })
 
 // Cleanup on unmount
