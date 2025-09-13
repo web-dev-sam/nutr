@@ -6,16 +6,16 @@ const urlsToCache = [
   '/favicon.ico'
 ];
 
-// Install event - cache resources
+// Install event - cache minimal resources for offline fallback
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
       .then((cache) => {
-        console.log('Service Worker: Caching files');
+        console.log('Service Worker: Caching minimal files for offline fallback');
         return cache.addAll(urlsToCache);
       })
       .then(() => {
-        console.log('Service Worker: Files cached');
+        console.log('Service Worker: Minimal files cached');
         return self.skipWaiting();
       })
   );
@@ -40,34 +40,28 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// Fetch event - serve from cache, fallback to network
+// Network-first strategy: Always try network, fallback to cache only when offline
 self.addEventListener('fetch', (event) => {
   event.respondWith(
-    caches.match(event.request)
-      .then((response) => {
-        // Return cached version or fetch from network
-        return response || fetch(event.request).then((fetchResponse) => {
-          // Don't cache non-successful responses
-          if (!fetchResponse || fetchResponse.status !== 200 || fetchResponse.type !== 'basic') {
-            return fetchResponse;
-          }
-
-          // Clone the response because it's a stream
-          const responseToCache = fetchResponse.clone();
-
-          caches.open(CACHE_NAME)
-            .then((cache) => {
-              cache.put(event.request, responseToCache);
-            });
-
-          return fetchResponse;
-        });
+    fetch(event.request)
+      .then((networkResponse) => {
+        // If network request succeeds, return it directly
+        // Don't cache anything - always fresh from network
+        console.log('Service Worker: Serving fresh from network:', event.request.url);
+        return networkResponse;
       })
       .catch(() => {
-        // If both cache and network fail, show offline page for navigation requests
-        if (event.request.destination === 'document') {
-          return caches.match('/index.html');
-        }
+        // Network failed - try cache as fallback for offline access
+        console.log('Service Worker: Network failed, trying cache for:', event.request.url);
+        return caches.match(event.request)
+          .then((cachedResponse) => {
+            if (cachedResponse) {
+              console.log('Service Worker: Serving from cache:', event.request.url);
+              return cachedResponse;
+            }
+            // If nothing in cache either, let it fail
+            throw new Error('No network and no cache available');
+          });
       })
   );
 });

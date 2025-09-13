@@ -113,16 +113,49 @@ function goToToday() {
   currentDate.value = new Date()
 }
 
+// Format number to show decimal only when needed
+function formatAmount(amount: number): string {
+  return amount % 1 === 0 ? amount.toString() : amount.toFixed(1)
+}
+
+// Calculate math expressions safely
+function evaluateExpression(expr: string): number {
+  if (!expr) return 0
+  
+  // Remove spaces and check if it's just a number
+  const cleaned = expr.replace(/\s/g, '')
+  const numberMatch = cleaned.match(/^-?\d*\.?\d+$/)
+  if (numberMatch) {
+    return parseFloat(cleaned)
+  }
+  
+  // Check if expression contains only allowed characters
+  if (!/^[0-9+\-*/.() ]+$/.test(cleaned)) {
+    return parseFloat(cleaned) // Fall back to parseFloat if invalid chars
+  }
+  
+  try {
+    // Use Function constructor for safe evaluation
+    return new Function('return ' + cleaned)()
+  } catch {
+    return parseFloat(cleaned) // Fall back to parseFloat if evaluation fails
+  }
+}
+
 function addFood() {
   if (!proteinPer100g.value || !amountEaten.value) return
   
-  const protein = (parseFloat(proteinPer100g.value) * parseFloat(amountEaten.value)) / 100
+  // Evaluate the amount eaten expression
+  const evaluatedAmount = evaluateExpression(amountEaten.value.toString())
+  if (isNaN(evaluatedAmount) || evaluatedAmount <= 0) return
+  
+  const protein = (parseFloat(proteinPer100g.value) * evaluatedAmount) / 100
   
   const newEntry: FoodEntry = {
     id: Date.now().toString(),
     name: foodName.value || 'Unnamed',
     proteinPer100g: parseFloat(proteinPer100g.value),
-    amountEaten: parseFloat(amountEaten.value),
+    amountEaten: evaluatedAmount,
     protein: Math.round(protein * 10) / 10,
     date: currentDateString.value
   }
@@ -322,8 +355,7 @@ watch(foodEntries, saveEntries, { deep: true })
           />
           <input 
             ref="amountInputRef"
-            v-model.number="amountEaten"
-            step="1"
+            v-model="amountEaten"
             placeholder="Eaten (g)" 
             class="px-5 md:py-4 py-2 bg-white/70 backdrop-blur-sm border border-white/50 rounded-2xl text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-rose-300/50 focus:border-transparent transition-all duration-300 shadow-sm"
             @keyup.enter="addFood"
@@ -356,7 +388,7 @@ watch(foodEntries, saveEntries, { deep: true })
             <div class="flex-1">
               <div class="font-medium text-gray-800 mb-2 text-lg">{{ entry.name }}</div>
               <div class="text-sm text-gray-500">
-                {{ entry.amountEaten }}g food = {{ entry.protein }}g protein
+                {{ formatAmount(entry.amountEaten) }}g food = {{ entry.protein }}g protein
               </div>
             </div>
             <button 
