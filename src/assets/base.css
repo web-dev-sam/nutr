@@ -1,3 +1,10 @@
+
+@theme {
+  --font-family-sans: "Lexend", ui-sans-serif, system-ui, sans-serif;
+  --font-family-lexend: "Lexend", sans-serif;
+  --font-family-nunito: "Nunito Sans", sans-serif;
+}
+
 /* color palette from <https://github.com/vuejs/theme> */
 :root {
   --vt-c-white: #ffffff;
@@ -54,20 +61,19 @@
 *::before,
 *::after {
   box-sizing: border-box;
-  margin: 0;
   font-weight: normal;
 }
 
 body {
   min-height: 100vh;
   color: var(--color-text);
-  background: var(--color-background);
+  background: #fef2f6;
   transition:
     color 0.5s,
     background-color 0.5s;
   line-height: 1.6;
   font-family:
-    Inter,
+    'Lexend',
     -apple-system,
     BlinkMacSystemFont,
     'Segoe UI',
