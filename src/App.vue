@@ -344,7 +344,7 @@ watch(foodEntries, saveEntries, { deep: true })
           <input 
             v-model="foodName" 
             placeholder="Title" 
-            class="w-full px-5 md:py-4 py-2 bg-white/70 backdrop-blur-sm border border-white/50 rounded-2xl text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-rose-300/50 focus:border-transparent transition-all duration-300 md:mb-4 mb-2 shadow-sm"
+            class="w-full px-4 md:px-5 md:py-4 py-2 bg-white/70 backdrop-blur-sm border border-white/50 rounded-2xl text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-rose-300/50 focus:border-transparent transition-all duration-300 md:mb-4 mb-2 shadow-sm"
             @input="handleFoodNameInput"
             @keydown="handleFoodNameKeydown"
             @blur="hideSuggestions"
@@ -375,22 +375,34 @@ watch(foodEntries, saveEntries, { deep: true })
         </div>
         
         <div class="grid grid-cols-2 gap-4 md:mb-6 mb-2">
-          <input
-            v-model.number="proteinPer100g"
-            step="0.1"
-            inputmode="decimal"
-            :placeholder="isMilkMode ? 'Per 100ml' : 'Per 100g'" 
-            class="px-5 md:py-4 py-2 bg-white/70 backdrop-blur-sm border border-white/50 rounded-2xl text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-rose-300/50 focus:border-transparent transition-all duration-300 shadow-sm"
-            @keyup.enter="addFood"
-          />
-          <input 
-            ref="amountInputRef"
-            v-model="amountEaten"
-            inputmode="decimal"
-            :placeholder="isMilkMode ? 'Eaten (g)' : 'Eaten (g)'" 
-            class="px-5 md:py-4 py-2 bg-white/70 backdrop-blur-sm border border-white/50 rounded-2xl text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-rose-300/50 focus:border-transparent transition-all duration-300 shadow-sm"
-            @keyup.enter="addFood"
-          />
+          <!-- Protein Input with Floating Label -->
+          <div class="relative">
+            <input
+              v-model.number="proteinPer100g"
+              inputmode="decimal"
+              :placeholder="isMilkMode ? 'Ex. 3.4' : 'Ex. 12'" 
+              class="w-full px-4 md:px-5 pt-5 pb-1 md:pt-6 md:pb-2 bg-white/70 backdrop-blur-sm border border-white/50 rounded-2xl text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-rose-300/50 focus:border-transparent transition-all duration-300 shadow-sm peer"
+              @keyup.enter="addFood"
+            />
+            <label class="absolute left-4 md:left-5 top-2 text-xs text-gray-500 pointer-events-none">
+              {{ isMilkMode ? 'Per 100ml' : 'Per 100g' }}
+            </label>
+          </div>
+          
+          <!-- Amount Input with Floating Label -->
+          <div class="relative">
+            <input 
+              ref="amountInputRef"
+              v-model="amountEaten"
+              inputmode="decimal"
+              placeholder="Ex. 250" 
+              class="w-full px-4 md:px-5 pt-5 pb-1 md:pt-6 md:pb-2 bg-white/70 backdrop-blur-sm border border-white/50 rounded-2xl text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-rose-300/50 focus:border-transparent transition-all duration-300 shadow-sm peer"
+              @keyup.enter="addFood"
+            />
+            <label class="absolute left-4 md:left-5 top-2 text-xs text-gray-500 pointer-events-none">
+              Eaten (g)
+            </label>
+          </div>
         </div>
         
         <!-- Button Row -->
