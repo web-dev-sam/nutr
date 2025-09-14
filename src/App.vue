@@ -378,7 +378,7 @@ watch(foodEntries, saveEntries, { deep: true })
           <input
             v-model.number="proteinPer100g"
             step="0.1"
-            :placeholder="isMilkMode ? 'Has (100ml)' : 'Has (100g)'" 
+            :placeholder="isMilkMode ? 'Per 100ml' : 'Per 100g'" 
             class="px-5 md:py-4 py-2 bg-white/70 backdrop-blur-sm border border-white/50 rounded-2xl text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-rose-300/50 focus:border-transparent transition-all duration-300 shadow-sm"
             @keyup.enter="addFood"
           />
@@ -397,7 +397,7 @@ watch(foodEntries, saveEntries, { deep: true })
           <button
             @click="toggleMilkMode"
             :class="[
-              'w-12 h-12 flex items-center justify-center rounded-2xl border transition-all duration-300 backdrop-blur-sm shadow-sm',
+              'w-12 h-12 flex items-center justify-center rounded-2xl border transition-all duration-300 backdrop-blur-sm shadow-sm cursor-pointer focus:outline-none',
               isMilkMode 
                 ? 'bg-rose-500/20 border-rose-300/50 text-rose-600' 
                 : 'bg-white/70 border-white/50 text-gray-400 hover:text-gray-600 hover:bg-white/80'
@@ -410,7 +410,7 @@ watch(foodEntries, saveEntries, { deep: true })
           <!-- Add Food Button -->
           <button 
             @click="addFood" 
-            class="flex-1 md:py-4 py-2 cursor-pointer bg-gradient-to-r from-rose-500 to-pink-500 text-white rounded-2xl font-medium hover:from-rose-600 hover:to-pink-600 focus:outline-none focus:ring-2 focus:ring-rose-300/50 focus:ring-offset-2 transform hover:scale-[1.02] transition-all duration-300 shadow-xl shadow-rose-500/30 hover:shadow-2xl hover:shadow-rose-500/40"
+            class="flex-1 md:py-4 py-2 cursor-pointer bg-[#FB2C7A] text-white rounded-2xl font-medium focus:outline-none transform hover:scale-[1.02] transition-all duration-300 shadow-xl shadow-rose-500/30 hover:shadow-2xl hover:shadow-rose-500/40"
           >
             Add Food
           </button>
