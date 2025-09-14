@@ -378,6 +378,7 @@ watch(foodEntries, saveEntries, { deep: true })
           <input
             v-model.number="proteinPer100g"
             step="0.1"
+            inputmode="decimal"
             :placeholder="isMilkMode ? 'Per 100ml' : 'Per 100g'" 
             class="px-5 md:py-4 py-2 bg-white/70 backdrop-blur-sm border border-white/50 rounded-2xl text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-rose-300/50 focus:border-transparent transition-all duration-300 shadow-sm"
             @keyup.enter="addFood"
@@ -385,6 +386,7 @@ watch(foodEntries, saveEntries, { deep: true })
           <input 
             ref="amountInputRef"
             v-model="amountEaten"
+            inputmode="decimal"
             :placeholder="isMilkMode ? 'Eaten (g)' : 'Eaten (g)'" 
             class="px-5 md:py-4 py-2 bg-white/70 backdrop-blur-sm border border-white/50 rounded-2xl text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-rose-300/50 focus:border-transparent transition-all duration-300 shadow-sm"
             @keyup.enter="addFood"
