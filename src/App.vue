@@ -45,12 +45,22 @@ const foodSuggestions = computed(() => {
   
   const query = foodName.value.toLowerCase().trim()
   
-  // Get unique foods from all entries
-  const uniqueFoods = new Map<string, { name: string; proteinPer100g: number }>()
+  // Get unique foods with their most common amount
+  const uniqueFoods = new Map<string, { name: string; proteinPer100g: number; commonAmount: number }>()
   foodEntries.value.forEach(entry => {
     const key = entry.name.toLowerCase()
     if (!uniqueFoods.has(key)) {
-      uniqueFoods.set(key, { name: entry.name, proteinPer100g: entry.proteinPer100g })
+      // Find the most recent amount for this food
+      const allAmounts = foodEntries.value
+        .filter(e => e.name.toLowerCase() === key)
+        .map(e => e.amountEaten)
+        .sort((a, b) => foodEntries.value.findIndex(e => e.amountEaten === b) - foodEntries.value.findIndex(e => e.amountEaten === a))
+      
+      uniqueFoods.set(key, { 
+        name: entry.name, 
+        proteinPer100g: entry.proteinPer100g,
+        commonAmount: allAmounts[0] // Most recent amount
+      })
     }
   })
   
@@ -204,15 +214,17 @@ function handleFoodNameKeydown(event: KeyboardEvent) {
   }
 }
 
-function selectSuggestion(suggestion: { name: string; proteinPer100g: number }) {
+function selectSuggestion(suggestion: { name: string; proteinPer100g: number; commonAmount: number }) {
   foodName.value = suggestion.name
   proteinPer100g.value = suggestion.proteinPer100g.toString()
+  amountEaten.value = suggestion.commonAmount.toString()
   showSuggestions.value = false
   selectedSuggestionIndex.value = -1
   
-  // Focus on amount input
+  // Focus on amount input and select all text for easy replacement
   setTimeout(() => {
     amountInputRef.value?.focus()
+    amountInputRef.value?.select()
   }, 50)
 }
 
