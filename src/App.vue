@@ -3,6 +3,7 @@ import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import IconChevronLeft from '~icons/lucide/chevron-left'
 import IconChevronRight from '~icons/lucide/chevron-right'
 import IconX from '~icons/lucide/x'
+import IconMilk from '~icons/lucide/milk'
 
 interface FoodEntry {
   id: string
@@ -11,6 +12,7 @@ interface FoodEntry {
   amountEaten: number
   protein: number
   date: string
+  isMilkMode?: boolean // Optional for backwards compatibility
 }
 
 const currentDate = ref(new Date())
@@ -24,6 +26,9 @@ const pendingDelete = ref<string | null>(null)
 const showSuggestions = ref(false)
 const selectedSuggestionIndex = ref(-1)
 const amountInputRef = ref<HTMLInputElement | null>(null)
+
+// Milk mode state
+const isMilkMode = ref(false)
 
 const currentDateString = computed(() => {
   return currentDate.value.toISOString().split('T')[0]
@@ -45,21 +50,22 @@ const foodSuggestions = computed(() => {
   
   const query = foodName.value.toLowerCase().trim()
   
-  // Get unique foods with their most common amount
-  const uniqueFoods = new Map<string, { name: string; proteinPer100g: number; commonAmount: number }>()
+  // Get unique foods with their most common amount and mode
+  const uniqueFoods = new Map<string, { name: string; proteinPer100g: number; commonAmount: number; isMilkMode: boolean }>()
   foodEntries.value.forEach(entry => {
     const key = entry.name.toLowerCase()
     if (!uniqueFoods.has(key)) {
-      // Find the most recent amount for this food
-      const allAmounts = foodEntries.value
+      // Find the most recent amount and mode for this food
+      const allEntries = foodEntries.value
         .filter(e => e.name.toLowerCase() === key)
-        .map(e => e.amountEaten)
-        .sort((a, b) => foodEntries.value.findIndex(e => e.amountEaten === b) - foodEntries.value.findIndex(e => e.amountEaten === a))
+        .sort((a, b) => foodEntries.value.findIndex(e => e.id === b.id) - foodEntries.value.findIndex(e => e.id === a.id))
       
+      const mostRecent = allEntries[0]
       uniqueFoods.set(key, { 
         name: entry.name, 
         proteinPer100g: entry.proteinPer100g,
-        commonAmount: allAmounts[0] // Most recent amount
+        commonAmount: mostRecent.amountEaten,
+        isMilkMode: mostRecent.isMilkMode || false // Default to false for backwards compatibility
       })
     }
   })
@@ -128,6 +134,11 @@ function formatAmount(amount: number): string {
   return amount % 1 === 0 ? amount.toString() : amount.toFixed(1)
 }
 
+// Toggle milk mode
+function toggleMilkMode() {
+  isMilkMode.value = !isMilkMode.value
+}
+
 // Calculate math expressions safely
 function evaluateExpression(expr: string): number {
   if (!expr) return 0
@@ -156,18 +167,22 @@ function addFood() {
   if (!proteinPer100g.value || !amountEaten.value) return
   
   // Evaluate the amount eaten expression
-  const evaluatedAmount = evaluateExpression(amountEaten.value.toString())
+  let evaluatedAmount = evaluateExpression(amountEaten.value.toString())
   if (isNaN(evaluatedAmount) || evaluatedAmount <= 0) return
   
-  const protein = (parseFloat(proteinPer100g.value) * evaluatedAmount) / 100
+  // Convert grams to ml for milk mode (milk density ≈ 1.03 g/ml)
+  const finalAmount = isMilkMode.value ? evaluatedAmount / 1.03 : evaluatedAmount
+  
+  const protein = (parseFloat(proteinPer100g.value) * finalAmount) / 100
   
   const newEntry: FoodEntry = {
     id: Date.now().toString(),
     name: foodName.value || 'Unnamed',
     proteinPer100g: parseFloat(proteinPer100g.value),
-    amountEaten: evaluatedAmount,
+    amountEaten: evaluatedAmount, // Store the original input amount (grams)
     protein: Math.round(protein * 10) / 10,
-    date: currentDateString.value
+    date: currentDateString.value,
+    isMilkMode: isMilkMode.value
   }
   
   foodEntries.value.push(newEntry)
@@ -176,6 +191,7 @@ function addFood() {
   foodName.value = ''
   proteinPer100g.value = ''
   amountEaten.value = ''
+  isMilkMode.value = false // Turn off milk mode after adding
   showSuggestions.value = false
   selectedSuggestionIndex.value = -1
 }
@@ -214,10 +230,11 @@ function handleFoodNameKeydown(event: KeyboardEvent) {
   }
 }
 
-function selectSuggestion(suggestion: { name: string; proteinPer100g: number; commonAmount: number }) {
+function selectSuggestion(suggestion: { name: string; proteinPer100g: number; commonAmount: number; isMilkMode: boolean }) {
   foodName.value = suggestion.name
   proteinPer100g.value = suggestion.proteinPer100g.toString()
   amountEaten.value = suggestion.commonAmount.toString()
+  isMilkMode.value = suggestion.isMilkMode // Auto-select the mode
   showSuggestions.value = false
   selectedSuggestionIndex.value = -1
   
@@ -361,24 +378,43 @@ watch(foodEntries, saveEntries, { deep: true })
           <input
             v-model.number="proteinPer100g"
             step="0.1"
-            placeholder="Has (100g)" 
+            :placeholder="isMilkMode ? 'Has (100ml)' : 'Has (100g)'" 
             class="px-5 md:py-4 py-2 bg-white/70 backdrop-blur-sm border border-white/50 rounded-2xl text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-rose-300/50 focus:border-transparent transition-all duration-300 shadow-sm"
             @keyup.enter="addFood"
           />
           <input 
             ref="amountInputRef"
             v-model="amountEaten"
-            placeholder="Eaten (g)" 
+            :placeholder="isMilkMode ? 'Eaten (g)' : 'Eaten (g)'" 
             class="px-5 md:py-4 py-2 bg-white/70 backdrop-blur-sm border border-white/50 rounded-2xl text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-rose-300/50 focus:border-transparent transition-all duration-300 shadow-sm"
             @keyup.enter="addFood"
           />
         </div>
-        <button 
-          @click="addFood" 
-          class="w-full md:py-4 py-2 cursor-pointer bg-gradient-to-r from-rose-500 to-pink-500 text-white rounded-2xl font-medium hover:from-rose-600 hover:to-pink-600 focus:outline-none focus:ring-2 focus:ring-rose-300/50 focus:ring-offset-2 transform hover:scale-[1.02] transition-all duration-300 shadow-xl shadow-rose-500/30 hover:shadow-2xl hover:shadow-rose-500/40"
-        >
-          Add Food
-        </button>
+        
+        <!-- Button Row -->
+        <div class="flex gap-3 items-center">
+          <!-- Milk Mode Toggle -->
+          <button
+            @click="toggleMilkMode"
+            :class="[
+              'w-12 h-12 flex items-center justify-center rounded-2xl border transition-all duration-300 backdrop-blur-sm shadow-sm',
+              isMilkMode 
+                ? 'bg-rose-500/20 border-rose-300/50 text-rose-600' 
+                : 'bg-white/70 border-white/50 text-gray-400 hover:text-gray-600 hover:bg-white/80'
+            ]"
+            type="button"
+          >
+            <IconMilk class="w-5 h-5" />
+          </button>
+          
+          <!-- Add Food Button -->
+          <button 
+            @click="addFood" 
+            class="flex-1 md:py-4 py-2 cursor-pointer bg-gradient-to-r from-rose-500 to-pink-500 text-white rounded-2xl font-medium hover:from-rose-600 hover:to-pink-600 focus:outline-none focus:ring-2 focus:ring-rose-300/50 focus:ring-offset-2 transform hover:scale-[1.02] transition-all duration-300 shadow-xl shadow-rose-500/30 hover:shadow-2xl hover:shadow-rose-500/40"
+          >
+            Add Food
+          </button>
+        </div>
       </div>
 
       <!-- Daily Total -->
