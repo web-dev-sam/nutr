@@ -10,7 +10,9 @@ interface FoodEntry {
   name: string
   proteinPer100g: number
   amountEaten: number
+  kcalPer100g?: number
   protein: number
+  kcal?: number
   date: string
   isMilkMode?: boolean // Optional for backwards compatibility
 }
@@ -19,6 +21,7 @@ const currentDate = ref(new Date())
 const foodName = ref('')
 const proteinPer100g = ref('')
 const amountEaten = ref('')
+const kcalPer100g = ref('')
 const foodEntries = ref<FoodEntry[]>([])
 const pendingDelete = ref<string | null>(null)
 
@@ -44,6 +47,10 @@ const totalProtein = computed(() => {
   return todaysEntries.value.reduce((sum, entry) => sum + entry.protein, 0)
 })
 
+const totalKcal = computed(() => {
+  return todaysEntries.value.reduce((sum, entry) => sum + (entry.kcal || 0), 0)
+})
+
 // Food suggestions based on past entries
 const foodSuggestions = computed(() => {
   if (!foodName.value.trim() || !showSuggestions.value) return []
@@ -51,7 +58,7 @@ const foodSuggestions = computed(() => {
   const query = foodName.value.toLowerCase().trim()
   
   // Get unique foods with their most common amount and mode
-  const uniqueFoods = new Map<string, { name: string; proteinPer100g: number; commonAmount: number; isMilkMode: boolean }>()
+  const uniqueFoods = new Map<string, { name: string; proteinPer100g: number; commonAmount: number; isMilkMode: boolean; kcalPer100g?: number }>()
   foodEntries.value.forEach(entry => {
     const key = entry.name.toLowerCase()
     if (!uniqueFoods.has(key)) {
@@ -64,6 +71,7 @@ const foodSuggestions = computed(() => {
       uniqueFoods.set(key, { 
         name: entry.name, 
         proteinPer100g: entry.proteinPer100g,
+        kcalPer100g: mostRecent.kcalPer100g,
         commonAmount: mostRecent.amountEaten,
         isMilkMode: mostRecent.isMilkMode || false // Default to false for backwards compatibility
       })
@@ -167,20 +175,23 @@ function addFood() {
   if (!proteinPer100g.value || !amountEaten.value) return
   
   // Evaluate the amount eaten expression
-  let evaluatedAmount = evaluateExpression(amountEaten.value.toString())
+  const evaluatedAmount = evaluateExpression(amountEaten.value.toString())
   if (isNaN(evaluatedAmount) || evaluatedAmount <= 0) return
   
   // Convert grams to ml for milk mode (milk density ≈ 1.03 g/ml)
   const finalAmount = isMilkMode.value ? evaluatedAmount / 1.03 : evaluatedAmount
   
   const protein = (parseFloat(proteinPer100g.value) * finalAmount) / 100
+  const kcal = kcalPer100g.value ? (parseFloat(kcalPer100g.value) * finalAmount) / 100 : undefined
   
   const newEntry: FoodEntry = {
     id: Date.now().toString(),
     name: foodName.value || 'Unnamed',
     proteinPer100g: parseFloat(proteinPer100g.value),
+    kcalPer100g: parseFloat(kcalPer100g.value) || undefined, // Store the kcal if provided
     amountEaten: evaluatedAmount, // Store the original input amount (grams)
     protein: Math.round(protein * 10) / 10,
+    kcal: kcal ? Math.round(kcal * 10) / 10 : undefined,
     date: currentDateString.value,
     isMilkMode: isMilkMode.value
   }
@@ -190,6 +201,7 @@ function addFood() {
   // Reset form
   foodName.value = ''
   proteinPer100g.value = ''
+  kcalPer100g.value = ''
   amountEaten.value = ''
   isMilkMode.value = false // Turn off milk mode after adding
   showSuggestions.value = false
@@ -230,9 +242,10 @@ function handleFoodNameKeydown(event: KeyboardEvent) {
   }
 }
 
-function selectSuggestion(suggestion: { name: string; proteinPer100g: number; commonAmount: number; isMilkMode: boolean }) {
+function selectSuggestion(suggestion: { name: string; proteinPer100g: number; commonAmount: number; isMilkMode: boolean; kcalPer100g?: number }) {
   foodName.value = suggestion.name
   proteinPer100g.value = suggestion.proteinPer100g.toString()
+  kcalPer100g.value = suggestion.kcalPer100g?.toString() || ''
   amountEaten.value = suggestion.commonAmount.toString()
   isMilkMode.value = suggestion.isMilkMode // Auto-select the mode
   showSuggestions.value = false
@@ -374,39 +387,54 @@ watch(foodEntries, saveEntries, { deep: true })
           </div>
         </div>
         
-        <div class="grid grid-cols-2 gap-4 md:mb-6 mb-2">
+        <div class="grid grid-cols-3 gap-2 md:mb-6 mb-2">
           <!-- Protein Input with Floating Label -->
           <div class="relative">
             <input
               v-model.number="proteinPer100g"
               inputmode="decimal"
-              :placeholder="isMilkMode ? 'Ex. 3.4' : 'Ex. 12'" 
+              :placeholder="isMilkMode ? '3.4g' : '12.6g'" 
               class="w-full px-4 md:px-5 pt-5 pb-1 md:pt-6 md:pb-2 bg-white/70 backdrop-blur-sm border border-white/50 rounded-2xl text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-rose-300/50 focus:border-transparent transition-all duration-300 shadow-sm peer"
               @keyup.enter="addFood"
             />
             <label class="absolute left-4 md:left-5 top-2 text-xs text-gray-500 pointer-events-none">
-              {{ isMilkMode ? 'Per 100ml' : 'Per 100g' }}
+              {{ isMilkMode ? 'Pr/100ml' : 'Pr/100g' }}
             </label>
           </div>
-          
+
+          <!-- Calories -->
+          <div class="relative">
+            <input
+              ref="amountInputRef"
+              v-model="kcalPer100g"
+              inputmode="decimal"
+              placeholder="700kcal"
+              class="w-full px-4 md:px-5 pt-5 pb-1 md:pt-6 md:pb-2 bg-white/70 backdrop-blur-sm border border-white/50 rounded-2xl text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-rose-300/50 focus:border-transparent transition-all duration-300 shadow-sm peer"
+              @keyup.enter="addFood"
+            />
+            <label class="absolute left-4 md:left-5 top-2 text-xs text-gray-500 pointer-events-none">
+              {{ isMilkMode ? 'kcal/100ml' : 'kcal/100g' }}
+            </label>
+          </div>
+
           <!-- Amount Input with Floating Label -->
           <div class="relative">
-            <input 
+            <input
               ref="amountInputRef"
               v-model="amountEaten"
               inputmode="decimal"
-              placeholder="Ex. 250" 
+              placeholder="250g" 
               class="w-full px-4 md:px-5 pt-5 pb-1 md:pt-6 md:pb-2 bg-white/70 backdrop-blur-sm border border-white/50 rounded-2xl text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-rose-300/50 focus:border-transparent transition-all duration-300 shadow-sm peer"
               @keyup.enter="addFood"
             />
             <label class="absolute left-4 md:left-5 top-2 text-xs text-gray-500 pointer-events-none">
-              Eaten (g)
+              Total (g)
             </label>
           </div>
         </div>
-        
+
         <!-- Button Row -->
-        <div class="flex gap-3 items-center">
+        <div class="flex gap-2 items-center">
           <!-- Milk Mode Toggle -->
           <button
             @click="toggleMilkMode"
@@ -436,30 +464,52 @@ watch(foodEntries, saveEntries, { deep: true })
         <div class="inline-flex items-center px-8 py-4 gap-4 bg-white/60 backdrop-blur-xl rounded-full border border-white/40 shadow-xl shadow-black/10">
           <span class="text-gray-600">Total protein</span>
           <span class="text-2xl font-bold text-gray-800">{{ totalProtein.toFixed(1) }}g</span>
+          <span v-if="totalKcal > 0" class="text-sm text-gray-400">{{ totalKcal.toFixed(0) }}kcal</span>
         </div>
       </div>
 
       <!-- Food List -->
       <div class="space-y-4">
         <div 
-          v-for="entry in todaysEntries" 
-          :key="entry.id" 
-          class="bg-white/50 backdrop-blur-xl rounded-3xl p-6 border border-white/30 shadow-xl shadow-black/8 hover:shadow-2xl hover:shadow-black/12 hover:bg-white/60 transition-all duration-300 group"
+          v-for="entry in todaysEntries"
+          :key="entry.id"
+          class="bg-white/50 backdrop-blur-xl rounded-3xl px-6 py-3 border border-white/30 shadow-xl shadow-black/8 hover:shadow-2xl hover:shadow-black/12 hover:bg-white/60 transition-all duration-300 group"
         >
           <div class="flex items-center justify-between">
             <div class="flex-1">
-              <div class="font-medium text-gray-800 mb-2 text-lg">{{ entry.name }}</div>
-              <div class="text-sm text-gray-500">
-                {{ formatAmount(entry.amountEaten) }}g food = {{ entry.protein }}g protein
+              <div class="flex justify-between font-medium text-gray-800 text-lg">
+                <div>
+                  <span class="inline-block w-10">
+                    <ruby class="text-gray-400">
+                      <rb class="text-sm">{{ formatAmount(entry.amountEaten) }}g</rb>
+                      <rt>Total</rt>
+                    </ruby>
+                  </span>
+                  {{ entry.name }}
+                </div>
+                <div>
+                  <span v-if="entry.kcal" class="text-gray-400 ml-3">
+                    <ruby>
+                      <rb class="text-sm">{{ Math.round(entry.kcal) || 0 }}</rb>
+                      <rt>kcal</rt>
+                    </ruby>
+                  </span>
+                  <span class="text-gray-400 mx-3">
+                    <ruby>
+                      <rb class="text-sm">{{ entry.protein }}</rb>
+                      <rt>Protein</rt>
+                    </ruby>
+                  </span>
+                </div>
               </div>
             </div>
             <button 
               @click="handleDeleteClick(entry.id, $event)" 
               :class="[
-                'w-10 h-10 flex items-center justify-center rounded-xl transition-all duration-300 opacity-100 md:opacity-0 md:group-hover:opacity-100 backdrop-blur-sm',
+                'w-8 h-8 flex items-center justify-center rounded-xl transition-all duration-300 opacity-100 md:opacity-0 md:group-hover:opacity-100',
                 pendingDelete === entry.id 
-                  ? 'text-red-500 bg-red-50/70 scale-110' 
-                  : 'text-gray-400 hover:text-rose-500 hover:bg-rose-50/70'
+                  ? 'text-red-500 scale-110' 
+                  : 'text-gray-400 hover:text-rose-500'
               ]"
             >
               <IconX :class="[
