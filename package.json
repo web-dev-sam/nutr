@@ -1,10 +1,10 @@
 {
   "name": "nutr-app",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "engines": {
-    "node": "^20.19.0 || >=22.12.0"
+    "node": ">=22"
   },
   "scripts": {
     "dev": "vite",
@@ -15,7 +15,7 @@
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.1.13",
-    "@vueuse/core": "^13.9.0",
+    "@vueuse/core": "^14.2.0",
     "tailwindcss": "^4.1.13",
     "vue": "^3.5.18"
   },
@@ -23,12 +23,12 @@
     "@iconify-json/heroicons": "^1.2.2",
     "@iconify-json/lucide": "^1.2.67",
     "@tsconfig/node22": "^22.0.2",
-    "@types/node": "^22.16.5",
+    "@types/node": "^24.10.9",
     "@vitejs/plugin-vue": "^6.0.1",
-    "@vue/tsconfig": "^0.7.0",
+    "@vue/tsconfig": "^0.8.1",
     "npm-run-all2": "^8.0.4",
-    "typescript": "~5.8.0",
-    "unplugin-icons": "^22.3.0",
+    "typescript": "~5.9.3",
+    "unplugin-icons": "^23.0.1",
     "vite": "^7.0.6",
     "vite-plugin-pwa": "^1.0.3",
     "vite-plugin-vue-devtools": "^8.0.0",

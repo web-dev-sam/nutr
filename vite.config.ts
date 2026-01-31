@@ -9,7 +9,13 @@ import Icons from 'unplugin-icons/vite'
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [
-    vue(),
+    vue({
+      template: {
+        compilerOptions: {
+          isCustomElement: (tag) => tag === 'rb'
+        }
+      }
+    }),
     vueDevTools(),
     tailwindcss(),
     Icons({
