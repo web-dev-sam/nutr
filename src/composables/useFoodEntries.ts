@@ -1,5 +1,5 @@
-import { computed, ref } from 'vue'
-import type { SavedFoodEntry } from '../types'
+import { computed, ref, watch } from 'vue'
+import type { SavedFoodEntry, EditMode } from '../types'
 import { useDateNavigation } from './useDateNavigation'
 import { useLocalStorage } from '@vueuse/core'
 import { getAmountEaten } from '@/utils/food'
@@ -10,16 +10,18 @@ const foodEntries = useLocalStorage(
 )
 const { currentDateString } = useDateNavigation()
 
-const editMode = ref(false)
+const editMode = ref<EditMode>('save')
 const editingEntryId = ref<string | null>(null)
 const selectedItems = ref(new Set<string>())
 
 export function useFoodEntries() {
   const todaysEntries = computed<[id: string, SavedFoodEntry][]>(() => {
-    return Object.entries(foodEntries.value[currentDateString.value] ?? {}).sort(
-      ([_idA, foodA], [_idB, foodB]) =>
-        foodB.proteinPer100g * foodB.amountEaten - foodA.proteinPer100g * foodA.amountEaten,
-    )
+    return Object.entries(foodEntries.value[currentDateString.value] ?? {})
+      .filter(([_id, entry]) => !entry.isGrouped)
+      .sort(
+        ([_idA, foodA], [_idB, foodB]) =>
+          foodB.proteinPer100g * foodB.amountEaten - foodA.proteinPer100g * foodA.amountEaten,
+      )
   })
 
   const selectedEntries = computed(() => {
@@ -77,11 +79,38 @@ export function useFoodEntries() {
   function deleteEntry(id: string) {
     if (editingEntryId.value === id) {
       editingEntryId.value = null
-      editMode.value = false
+      editMode.value = 'save'
     }
     delete foodEntries.value[currentDateString.value]?.[id]
     selectedItems.value.delete(id)
   }
+
+  function ungroupEntry(id: string) {
+    const groupEntry = foodEntries.value[currentDateString.value]?.[id]
+    if (groupEntry && groupEntry.isGroup && groupEntry.groupedItemIds) {
+      // Restore all grouped items
+      for (const groupedId of groupEntry.groupedItemIds) {
+        const entry = foodEntries.value[currentDateString.value]?.[groupedId]
+        if (entry) {
+          entry.isGrouped = false
+        }
+      }
+      // Delete the group entry
+      delete foodEntries.value[currentDateString.value]?.[id]
+    }
+  }
+
+  // Watch for selection changes to update editMode
+  watch(
+    () => selectedItems.value.size,
+    (newSize) => {
+      if (newSize > 1 && editMode.value === 'save') {
+        editMode.value = 'group'
+      } else if (newSize === 0 && editMode.value === 'group') {
+        editMode.value = 'save'
+      }
+    },
+  )
 
   return {
     foodEntries,
@@ -92,6 +121,7 @@ export function useFoodEntries() {
     totalKcal,
     addEntry,
     deleteEntry,
+    ungroupEntry,
     editMode,
     editingEntry,
     editingEntryId,

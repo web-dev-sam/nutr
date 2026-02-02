@@ -30,7 +30,7 @@ onMounted(() => {
     <div v-if="todaysEntries.length > 0">
       <DayStats />
     </div>
-    <div class="mx-auto mt-1 flex max-w-md flex-1 flex-col pb-6">
+    <div class="mx-auto mt-1 flex w-full max-w-md flex-1 flex-col pb-6">
       <div v-if="todaysEntries.length === 0" class="flex-1 py-16 text-center">
         <div class="text-lg text-gray-400 italic">No food entries</div>
       </div>

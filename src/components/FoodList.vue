@@ -2,7 +2,13 @@
 import { useFoodEntries } from '@/composables/useFoodEntries'
 import FoodItem from './FoodItem.vue'
 
-const { todaysEntries, deleteEntry, editMode, editingEntryId } = useFoodEntries()
+const { todaysEntries, deleteEntry, editMode, editingEntryId, ungroupEntry } = useFoodEntries()
+
+function editEntry(id: string) {
+  editingEntryId.value = id
+  editMode.value = 'edit'
+}
+
 </script>
 
 <template>
@@ -13,10 +19,8 @@ const { todaysEntries, deleteEntry, editMode, editingEntryId } = useFoodEntries(
       :entry="entry"
       :entry-id="id"
       @delete-entry="deleteEntry(id)"
-      @edit-entry="
-        editingEntryId = id
-        editMode = true
-      "
+      @edit-entry="editEntry(id)"
+      @ungroup-entry="ungroupEntry(id)"
     />
   </div>
 </template>

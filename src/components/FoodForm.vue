@@ -4,10 +4,11 @@ import IconMilk from '~icons/hugeicons/milk-bottle'
 import { useDateNavigation } from '@/composables/useDateNavigation'
 import { createOrUpdateFoodEntry, DEFAULT_FOODS } from '@/utils/food'
 import { useFoodEntries } from '@/composables/useFoodEntries'
-import type { FoodSuggestion } from '@/types'
+import type { FoodSuggestion, SavedFoodEntry } from '@/types'
 import Input from './base/Input.vue'
 
-const { foodEntries, addEntry, editMode, editingEntry } = useFoodEntries()
+const { foodEntries, addEntry, editMode, editingEntry, selectedItems, todaysEntries } =
+  useFoodEntries()
 const { currentDateString } = useDateNavigation()
 
 const foodName = ref('')
@@ -195,12 +196,83 @@ function editFood() {
   if (result) {
     addEntry(result.id, result.entry)
     resetForm()
-    editMode.value = false
+    editMode.value = 'save'
+  }
+}
+
+function groupFood() {
+  if (selectedItems.value.size === 0 || !foodName.value) return
+
+  // Calculate totals from selected items
+  let totalProtein = 0
+  let totalKcal = 0
+  let totalSaturatedFats = 0
+  let totalSugars = 0
+  let totalAmount = 0
+
+  const selectedEntriesArray = todaysEntries.value.filter(([id]) => selectedItems.value.has(id))
+
+  for (const [_id, entry] of selectedEntriesArray) {
+    const milkNormalizedAmountEaten = entry.isMilkMode
+      ? entry.amountEaten / 1.03
+      : entry.amountEaten
+    totalProtein += (entry.proteinPer100g * milkNormalizedAmountEaten) / 100
+    totalKcal += ((entry.kcalPer100g ?? 0) * milkNormalizedAmountEaten) / 100
+    totalSaturatedFats += ((entry.saturatedFatsPer100g ?? 0) * milkNormalizedAmountEaten) / 100
+    totalSugars += ((entry.sugarsPer100g ?? 0) * milkNormalizedAmountEaten) / 100
+    totalAmount += entry.amountEaten
+  }
+
+  // Create the new grouped entry with per100g values
+  const groupedIds = Array.from(selectedItems.value)
+  const newEntry: SavedFoodEntry = {
+    name: foodName.value,
+    proteinPer100g: (totalProtein / totalAmount) * 100,
+    kcalPer100g: (totalKcal / totalAmount) * 100 || undefined,
+    saturatedFatsPer100g: (totalSaturatedFats / totalAmount) * 100 || undefined,
+    sugarsPer100g: (totalSugars / totalAmount) * 100 || undefined,
+    amountEaten: totalAmount,
+    date: currentDateString.value,
+    isMilkMode: false,
+    isGroup: true,
+    groupedItemIds: groupedIds,
+  }
+
+  const id = Date.now().toString()
+  addEntry(id, newEntry)
+
+  // Mark all selected items as grouped
+  for (const selectedId of selectedItems.value) {
+    const entry = foodEntries.value[currentDateString.value]?.[selectedId]
+    if (entry) {
+      entry.isGrouped = true
+    }
+  }
+
+  // Clear selection and reset form
+  selectedItems.value.clear()
+  resetForm()
+  editMode.value = 'save'
+}
+
+const buttonText = computed(() => {
+  if (editMode.value === 'edit') return 'Edit'
+  if (editMode.value === 'group') return 'Group'
+  return 'Add'
+})
+
+const handleSubmit = () => {
+  if (editMode.value === 'edit') {
+    editFood()
+  } else if (editMode.value === 'group') {
+    groupFood()
+  } else {
+    addFood()
   }
 }
 
 watch(editMode, (newVal) => {
-  if (newVal && editingEntry.value) {
+  if (newVal === 'edit' && editingEntry.value) {
     foodName.value = editingEntry.value.name
     proteinPer100g.value = editingEntry.value.proteinPer100g.toString()
     kcalPer100g.value = editingEntry.value.kcalPer100g?.toString() || ''
@@ -240,6 +312,7 @@ function handleSelectSuggestion(suggestion: FoodSuggestion) {
         </Input>
       </div>
       <button
+        v-if="editMode !== 'group'"
         @mousedown="toggleMilkMode"
         :class="[
           'flex h-12 flex-[0_0_3rem] cursor-pointer items-center justify-center focus:outline-none',
@@ -254,7 +327,7 @@ function handleSelectSuggestion(suggestion: FoodSuggestion) {
       </button>
     </div>
 
-    <div class="mb-2 flex items-center gap-0 md:mb-6">
+    <div class="mb-2 flex items-center gap-0 md:mb-6" v-if="editMode !== 'group'">
       <Input
         id="protein"
         v-model="proteinPer100g"
@@ -307,10 +380,11 @@ function handleSelectSuggestion(suggestion: FoodSuggestion) {
     </div>
     <div class="flex items-center gap-2">
       <button
-        @mousedown="() => (editMode ? editFood() : addFood())"
+        @mousedown="handleSubmit"
         class="h-11 flex-1 transform cursor-pointer bg-[#4962fd] py-2 font-light text-white uppercase hover:scale-[1.02] focus:outline-none"
+        :class="{ 'mt-2': editMode }"
       >
-        {{ editMode ? 'Edit' : 'Add' }}
+        {{ buttonText }}
       </button>
     </div>
   </div>

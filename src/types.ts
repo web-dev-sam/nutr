@@ -7,7 +7,12 @@ export type SavedFoodEntry = {
   sugarsPer100g?: number
   date: string
   isMilkMode?: boolean
+  isGrouped?: boolean
+  isGroup?: boolean
+  groupedItemIds?: string[]
 }
+
+export type EditMode = 'save' | 'edit' | 'group'
 
 export type FoodSuggestion = {
   name: string

@@ -6,6 +6,7 @@ import type { SavedFoodEntry } from '../types'
 import { formatAmount, getAmountEaten } from '@/utils/food'
 import IconDelete02 from '~icons/hugeicons/delete-02'
 import IconEdit02 from '~icons/hugeicons/edit-02'
+import IconLinkBackward from '~icons/hugeicons/link-backward'
 import { useFoodEntries } from '@/composables/useFoodEntries'
 
 const props = defineProps<{
@@ -16,6 +17,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   (event: 'deleteEntry'): void
   (event: 'editEntry'): void
+  (event: 'ungroupEntry'): void
 }>()
 
 const target = useTemplateRef('target')
@@ -68,8 +70,12 @@ const { distanceX, isSwiping, direction } = usePointerSwipe(target, {
       containerWidth.value &&
       Math.abs(distanceX.value) / containerWidth.value >= 0.5
     ) {
-      // Right action placeholder - easily add here
-      emit('editEntry')
+      // Right action - edit or ungroup based on isGroup
+      if (props.entry.isGroup) {
+        emit('ungroupEntry')
+      } else {
+        emit('editEntry')
+      }
       translateX.value = 0
     } else {
       translateX.value = 0
@@ -145,16 +151,54 @@ function onEntryClick() {
         </div>
       </div>
     </div>
-    <div class="absolute inset-y-0 left-0 ml-4 flex items-center" v-if="isSwiping">
-      <IconEdit02
-        class="text-lg text-white transition-opacity"
-        :class="{
-          'opacity-100': direction === 'right',
-          'opacity-0': direction !== 'right',
-        }"
-      />
+    <div class="absolute inset-y-0 left-0 ml-4 flex items-center gap-2" v-if="isSwiping">
+      <template v-if="props.entry.isGroup">
+        <IconLinkBackward
+          class="text-lg text-white transition-opacity"
+          :class="{
+            'opacity-100': direction === 'right',
+            'opacity-0': direction !== 'right',
+          }"
+        />
+        <span
+          class="text-xs font-light tracking-wide text-white uppercase transition-opacity"
+          :class="{
+            'opacity-100': direction === 'right',
+            'opacity-0': direction !== 'right',
+          }"
+        >
+          Ungroup
+        </span>
+      </template>
+      <template v-else>
+        <IconEdit02
+          class="text-lg text-white transition-opacity"
+          :class="{
+            'opacity-100': direction === 'right',
+            'opacity-0': direction !== 'right',
+          }"
+        />
+        <span
+          class="text-xs font-light tracking-wide text-white uppercase transition-opacity"
+          :class="{
+            'opacity-100': direction === 'right',
+            'opacity-0': direction !== 'right',
+          }"
+        >
+          Edit
+        </span>
+      </template>
     </div>
-    <div class="absolute inset-y-0 right-0 mr-4 flex items-center" v-if="isSwiping">
+    <div class="absolute inset-y-0 right-0 mr-4 flex items-center gap-2" v-if="isSwiping">
+      <span
+        class="text-xs font-light tracking-wide text-white uppercase transition-opacity"
+        :class="{
+          'opacity-100': direction === 'left',
+          'opacity-0': direction !== 'left',
+        }"
+      >
+        Delete
+      </span>
       <IconDelete02
         class="text-lg text-white transition-opacity"
         :class="{
