@@ -1,0 +1,44 @@
+<script setup lang="ts">
+import { useFoodEntries } from '@/composables/useFoodEntries'
+import { BAD_STAT, type BadStat } from '../types'
+import { ref } from 'vue'
+
+const { totalProtein, totalSaturatedFats, totalSugar, totalKcal, selectedItems } = useFoodEntries()
+const shownBadStat = ref<BadStat>(BAD_STAT.SATURATED_FATS)
+
+function toggleBadStats() {
+  shownBadStat.value =
+    shownBadStat.value === BAD_STAT.SATURATED_FATS ? BAD_STAT.SUGARS : BAD_STAT.SATURATED_FATS
+}
+</script>
+
+<template>
+  <div class="flex h-32 items-stretch justify-between text-center">
+    <span @click="toggleBadStats" class="flex-1"></span>
+    <div
+      @click="toggleBadStats"
+      class="flex basis-[30vw] cursor-default flex-col justify-center py-4 md:basis-[25vw]"
+    >
+      <div v-if="shownBadStat === 'saturatedFats'">
+        <div class="text-sm whitespace-nowrap select-none">Sat. Fat</div>
+        <div class="text-lg font-black">{{ totalSaturatedFats.toFixed(1) }}g</div>
+      </div>
+      <div v-else>
+        <div class="text-sm select-none">Sugars</div>
+        <div class="text-lg font-black">{{ totalSugar.toFixed(1) }}g</div>
+      </div>
+    </div>
+    <div
+      @click="selectedItems.clear()"
+      class="flex basis-[30vw] flex-col justify-center py-4 md:basis-[25vw]"
+    >
+      <div class="text-sm select-none">Protein</div>
+      <div class="text-3xl font-black">{{ totalProtein.toFixed(1) }}g</div>
+    </div>
+    <div class="flex basis-[30vw] flex-col justify-center py-4 md:basis-[25vw]">
+      <div class="text-sm select-none">Calories</div>
+      <div class="text-lg font-black">{{ totalKcal.toFixed(0) }}</div>
+    </div>
+    <span class="flex-1"></span>
+  </div>
+</template>

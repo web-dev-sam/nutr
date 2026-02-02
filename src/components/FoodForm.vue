@@ -1,32 +1,34 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
-import IconMilk from "~icons/lucide/milk";
-import { useDateNavigation } from "@/composables/useDateNavigation";
-import { createFoodEntry } from "@/utils/food";
-import { useFoodEntries } from "@/composables/useFoodEntries";
-import type { FoodSuggestion } from "@/types";
+import { computed, ref, watch } from 'vue'
+import IconMilk from '~icons/hugeicons/milk-bottle'
+import { useDateNavigation } from '@/composables/useDateNavigation'
+import { createOrUpdateFoodEntry, DEFAULT_FOODS } from '@/utils/food'
+import { useFoodEntries } from '@/composables/useFoodEntries'
+import type { FoodSuggestion } from '@/types'
+import Input from './base/Input.vue'
 
-const { foodEntries, addEntry } = useFoodEntries();
-const { currentDateString } = useDateNavigation();
+const { foodEntries, addEntry, editMode, editingEntry } = useFoodEntries()
+const { currentDateString } = useDateNavigation()
 
-const foodName = ref("");
-const proteinPer100g = ref("");
-const amountEaten = ref("");
-const kcalPer100g = ref("");
-const isMilkMode = ref(false);
-const amountInputRef = ref<HTMLInputElement | null>(null);
-const showSuggestions = ref(false);
-const selectedSuggestionIndex = ref(-1);
+const foodName = ref('')
+const proteinPer100g = ref('')
+const amountEaten = ref('')
+const kcalPer100g = ref('')
+const saturatedFatsPer100g = ref('')
+const sugarsPer100g = ref('')
+const isMilkMode = ref(false)
+const showSuggestions = ref(false)
+const selectedSuggestionIndex = ref(-1)
 
 const foodSuggestions = computed<FoodSuggestion[]>(() => {
-  if (!foodName.value.trim() || !showSuggestions.value) return [];
+  if (!foodName.value.trim() || !showSuggestions.value) return []
 
-  const query = foodName.value.toLowerCase().trim();
+  const query = foodName.value.toLowerCase().trim()
 
   // Get unique foods with their most common amount and mode
-  const uniqueFoods = new Map<string, FoodSuggestion>();
+  const uniqueFoods = new Map<string, FoodSuggestion>()
   foodEntries.value.forEach((entry) => {
-    const key = entry.name.toLowerCase();
+    const key = entry.name.toLowerCase()
     if (!uniqueFoods.has(key)) {
       // Find the most recent amount and mode for this food
       const allEntries = foodEntries.value
@@ -35,245 +37,277 @@ const foodSuggestions = computed<FoodSuggestion[]>(() => {
           (a, b) =>
             foodEntries.value.findIndex((e) => e.id === b.id) -
             foodEntries.value.findIndex((e) => e.id === a.id),
-        );
+        )
 
-      const mostRecent = allEntries[0];
+      const mostRecent = allEntries[0]
       if (mostRecent) {
         uniqueFoods.set(key, {
           name: entry.name,
           proteinPer100g: entry.proteinPer100g,
           kcalPer100g: mostRecent.kcalPer100g,
+          saturatedFatsPer100g: mostRecent.saturatedFatsPer100g,
+          sugarsPer100g: mostRecent.sugarsPer100g,
           amount: mostRecent.amountEaten,
           isMilkMode: mostRecent.isMilkMode || false,
-        });
+        })
       }
     }
-  });
+  })
 
-  const foods = Array.from(uniqueFoods.values());
+  const foods = Array.from(uniqueFoods.values())
 
-  const exactMatches = foods.filter((food) =>
-    food.name.toLowerCase().startsWith(query),
-  );
+  const exactMatches = foods.filter((food) => food.name.toLowerCase().startsWith(query))
   const similarMatches = foods.filter(
-    (food) =>
-      food.name.toLowerCase().includes(query) &&
-      !food.name.toLowerCase().startsWith(query),
-  );
-  return [...exactMatches, ...similarMatches].slice(0, 5);
-});
-
+    (food) => food.name.toLowerCase().includes(query) && !food.name.toLowerCase().startsWith(query),
+  )
+  const defaultMatches = Object.entries(DEFAULT_FOODS).filter(([name,]) => {
+    const lowerName = name.toLowerCase()
+    return (
+      lowerName.includes(query) &&
+      !exactMatches.some((food) => food.name.toLowerCase() === lowerName) &&
+      !similarMatches.some((food) => food.name.toLowerCase() === lowerName)
+    )
+  }).map(([name, data]) => {
+    return {
+      name,
+      proteinPer100g: data.proteinPer100g,
+      kcalPer100g: data.kcal,
+      saturatedFatsPer100g: data.saturatedFatsPer100g,
+      sugarsPer100g: data.sugarsPer100g,
+      amount: data.mediumPieceGram,
+      isMilkMode: false,
+    }
+  })
+  return [...exactMatches, ...similarMatches, ...defaultMatches].slice(0, 5)
+})
 
 function toggleMilkMode() {
-  isMilkMode.value = !isMilkMode.value;
+  isMilkMode.value = !isMilkMode.value
 }
 
 function resetForm() {
-  foodName.value = "";
-  proteinPer100g.value = "";
-  kcalPer100g.value = "";
-  amountEaten.value = "";
-  isMilkMode.value = false; // Turn off milk mode after adding
-  showSuggestions.value = false;
-  selectedSuggestionIndex.value = -1;
+  foodName.value = ''
+  proteinPer100g.value = ''
+  kcalPer100g.value = ''
+  saturatedFatsPer100g.value = ''
+  sugarsPer100g.value = ''
+  amountEaten.value = ''
+  isMilkMode.value = false // Turn off milk mode after adding
+  showSuggestions.value = false
+  selectedSuggestionIndex.value = -1
 }
 
 // Autocomplete functions
 function handleFoodNameInput() {
-  showSuggestions.value = foodName.value.trim().length > 0;
-  selectedSuggestionIndex.value = -1;
+  showSuggestions.value = foodName.value.trim().length > 0
+  selectedSuggestionIndex.value = -1
 }
 
 function handleFoodNameKeydown(event: KeyboardEvent) {
-  if (!showSuggestions.value || foodSuggestions.value.length === 0) return;
+  if (!showSuggestions.value || foodSuggestions.value.length === 0) return
 
   switch (event.key) {
-    case "ArrowDown":
-      event.preventDefault();
+    case 'ArrowDown':
+      event.preventDefault()
       selectedSuggestionIndex.value = Math.min(
         selectedSuggestionIndex.value + 1,
         foodSuggestions.value.length - 1,
-      );
-      break;
-    case "ArrowUp":
-      event.preventDefault();
-      selectedSuggestionIndex.value = Math.max(
-        selectedSuggestionIndex.value - 1,
-        -1,
-      );
-      break;
-    case "Enter":
+      )
+      break
+    case 'ArrowUp':
+      event.preventDefault()
+      selectedSuggestionIndex.value = Math.max(selectedSuggestionIndex.value - 1, -1)
+      break
+    case 'Enter':
       if (selectedSuggestionIndex.value >= 0) {
-        event.preventDefault();
-        const suggestion = foodSuggestions.value[selectedSuggestionIndex.value];
+        event.preventDefault()
+        const suggestion = foodSuggestions.value[selectedSuggestionIndex.value]
         if (suggestion) {
-          selectSuggestion(suggestion);
+          selectSuggestion(suggestion)
         }
       }
-      break;
-    case "Escape":
-      showSuggestions.value = false;
-      selectedSuggestionIndex.value = -1;
-      break;
+      break
+    case 'Escape':
+      showSuggestions.value = false
+      selectedSuggestionIndex.value = -1
+      break
   }
 }
 
 function hideSuggestions() {
   setTimeout(() => {
-    showSuggestions.value = false;
-    selectedSuggestionIndex.value = -1;
-  }, 300);
+    showSuggestions.value = false
+    selectedSuggestionIndex.value = -1
+  }, 300)
 }
 
 function selectSuggestion(suggestion: FoodSuggestion) {
-  foodName.value = suggestion.name;
-  proteinPer100g.value = suggestion.proteinPer100g.toString();
-  kcalPer100g.value = suggestion.kcalPer100g?.toString() || "";
-  amountEaten.value = suggestion.amount.toString();
-  isMilkMode.value = suggestion.isMilkMode; // Auto-select the mode
-  showSuggestions.value = false;
-  selectedSuggestionIndex.value = -1;
+  foodName.value = suggestion.name
+  proteinPer100g.value = suggestion.proteinPer100g.toString()
+  kcalPer100g.value = suggestion.kcalPer100g?.toString() || ''
+  saturatedFatsPer100g.value = suggestion.saturatedFatsPer100g?.toString() || ''
+  sugarsPer100g.value = suggestion.sugarsPer100g?.toString() || ''
+  amountEaten.value = suggestion.amount.toString()
+  isMilkMode.value = suggestion.isMilkMode // Auto-select the mode
+  showSuggestions.value = false
+  selectedSuggestionIndex.value = -1
 }
 
 function addFood() {
-  const entry = createFoodEntry(
-    foodName.value,
-    proteinPer100g.value,
-    amountEaten.value,
-    kcalPer100g.value,
-    isMilkMode.value,
-    currentDateString.value,
-  );
+  const entry = createOrUpdateFoodEntry({
+    name: foodName.value,
+    proteinPer100g: proteinPer100g.value,
+    amountEaten: amountEaten.value,
+    kcalPer100g: kcalPer100g.value,
+    saturatedFatsPer100g: saturatedFatsPer100g.value,
+    sugarsPer100g: sugarsPer100g.value,
+    isMilkMode: isMilkMode.value,
+    date: currentDateString.value,
+  })
 
   if (entry) {
-    addEntry(entry);
-    resetForm();
+    addEntry(entry)
+    resetForm()
   }
 }
 
+function editFood() {
+  if (!editingEntry.value) return
+
+  const entryIndex = foodEntries.value.findIndex((entry) => entry.id === editingEntry.value!.id)
+  const oldEntry = foodEntries.value[entryIndex]!
+  if (entryIndex > -1) {
+    foodEntries.value.splice(entryIndex, 1)
+  }
+
+  const entry = createOrUpdateFoodEntry({
+    name: foodName.value,
+    proteinPer100g: proteinPer100g.value,
+    amountEaten: amountEaten.value,
+    kcalPer100g: kcalPer100g.value,
+    isMilkMode: isMilkMode.value,
+    saturatedFatsPer100g: saturatedFatsPer100g.value,
+    sugarsPer100g: sugarsPer100g.value,
+    date: oldEntry.date,
+    id: editingEntry.value.id,
+  })
+  if (entry) {
+    addEntry(entry)
+    resetForm()
+    editMode.value = false
+  }
+}
+
+watch(editMode, (newVal) => {
+  if (newVal) {
+    const entryToEdit = foodEntries.value.find((entry) => entry.id === editingEntry.value?.id)
+    if (entryToEdit) {
+      foodName.value = entryToEdit.name
+      proteinPer100g.value = entryToEdit.proteinPer100g.toString()
+      kcalPer100g.value = entryToEdit.kcalPer100g?.toString() || ''
+      amountEaten.value = entryToEdit.amountEaten.toString()
+      saturatedFatsPer100g.value = entryToEdit.saturatedFatsPer100g?.toString() || ''
+      sugarsPer100g.value = entryToEdit.sugarsPer100g?.toString() || ''
+      isMilkMode.value = entryToEdit.isMilkMode || false
+    }
+  }
+})
+
 function handleSelectSuggestion(suggestion: FoodSuggestion) {
-  selectSuggestion(suggestion);
-  setTimeout(() => {
-    amountInputRef.value?.focus();
-    amountInputRef.value?.select();
-  }, 50);
+  selectSuggestion(suggestion)
 }
 </script>
 
 <template>
-  <div
-    class="bg-white/50 backdrop-blur-xl rounded-3xl p-8 mb-8 md:mb-4 border border-white/30 shadow-2xl shadow-black/10 relative"
-  >
-    <!-- Food Name Input with Autocomplete -->
-    <div class="relative">
-      <input
-        v-model="foodName"
-        placeholder="Title"
-        class="w-full px-4 md:px-5 md:py-4 py-2 bg-white/70 backdrop-blur-sm border border-white/50 rounded-2xl text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-rose-300/50 focus:border-transparent transition-all duration-300 md:mb-4 mb-2 shadow-sm"
-        @input="handleFoodNameInput"
-        @keydown="handleFoodNameKeydown"
-        @blur="hideSuggestions"
-        @keyup.enter="addFood"
-      />
-
-      <!-- Autocomplete Dropdown -->
-      <div
-        v-if="showSuggestions && foodSuggestions.length > 0"
-        class="absolute top-full left-0 right-0 mt-2 bg-white/90 backdrop-blur-xl border border-white/40 rounded-2xl shadow-2xl shadow-black/20 overflow-hidden z-50"
-      >
-        <div
-          v-for="(suggestion, index) in foodSuggestions"
-          :key="suggestion.name"
-          class="px-4 py-3 cursor-pointer transition-all duration-200 flex justify-between items-center"
-          :class="[
-            index === selectedSuggestionIndex
-              ? 'bg-rose-500/20 text-gray-800'
-              : 'hover:bg-white/60 text-gray-700',
-          ]"
-          @touchstart.prevent="handleSelectSuggestion(suggestion)"
-          @mousedown.prevent="handleSelectSuggestion(suggestion)"
-        >
-          <span class="font-medium">{{ suggestion.name }}</span>
-          <span class="text-sm text-gray-500"
-            >{{ suggestion.proteinPer100g }}g</span
-          >
-        </div>
-      </div>
-    </div>
-
-    <div class="grid grid-cols-3 gap-2 md:mb-6 mb-2">
-      <!-- Protein Input with Floating Label -->
-      <div class="relative">
-        <input
-          v-model="proteinPer100g"
-          inputmode="decimal"
-          :placeholder="isMilkMode ? '3.4g' : '12.6g'"
-          class="w-full px-4 md:px-5 pt-5 pb-1 md:pt-6 md:pb-2 bg-white/70 backdrop-blur-sm border border-white/50 rounded-2xl text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-rose-300/50 focus:border-transparent transition-all duration-300 shadow-sm peer"
+  <div>
+    <div class="flex">
+      <div class="flex-1">
+        <Input
+          id="suggestion"
+          v-model="foodName"
+          :food-suggestions="foodSuggestions"
+          label="Title"
+          placeholder="Product Company 0.1%"
+          class="w-full"
+          @input="handleFoodNameInput"
+          @keydown="handleFoodNameKeydown"
+          @blur="hideSuggestions"
           @keyup.enter="addFood"
-        />
-        <label
-          class="absolute left-4 md:left-5 top-2 text-xs text-gray-500 pointer-events-none"
+          @select-suggestion="handleSelectSuggestion"
         >
-          {{ isMilkMode ? "Pr/100ml" : "Pr/100g" }}
-        </label>
+          <template #suggestion-content="{ suggestion }">
+            <span class="font-medium">{{ suggestion.name }}</span>
+            <span class="text-sm">{{ suggestion.proteinPer100g }}g</span>
+          </template>
+        </Input>
       </div>
-
-      <!-- Calories -->
-      <div class="relative">
-        <input
-          v-model="kcalPer100g"
-          inputmode="decimal"
-          placeholder="700kcal"
-          class="w-full px-4 md:px-5 pt-5 pb-1 md:pt-6 md:pb-2 bg-white/70 backdrop-blur-sm border border-white/50 rounded-2xl text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-rose-300/50 focus:border-transparent transition-all duration-300 shadow-sm peer"
-          @keyup.enter="addFood"
-        />
-        <label
-          class="absolute left-4 md:left-5 top-2 text-xs text-gray-500 pointer-events-none"
-        >
-          {{ isMilkMode ? "kcal/100ml" : "kcal/100g" }}
-        </label>
-      </div>
-
-      <!-- Amount Input with Floating Label -->
-      <div class="relative">
-        <input
-          ref="amountInputRef"
-          v-model="amountEaten"
-          inputmode="decimal"
-          placeholder="250g"
-          class="w-full px-4 md:px-5 pt-5 pb-1 md:pt-6 md:pb-2 bg-white/70 backdrop-blur-sm border border-white/50 rounded-2xl text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-rose-300/50 focus:border-transparent transition-all duration-300 shadow-sm peer"
-          @keyup.enter="addFood"
-        />
-        <label
-          class="absolute left-4 md:left-5 top-2 text-xs text-gray-500 pointer-events-none"
-        >
-          Total (g)
-        </label>
-      </div>
-    </div>
-
-    <!-- Button Row -->
-    <div class="flex gap-2 items-center">
-      <!-- Milk Mode Toggle -->
       <button
         @click="toggleMilkMode"
         :class="[
-          'w-12 h-12 flex items-center justify-center rounded-2xl border transition-all duration-300 backdrop-blur-sm shadow-sm cursor-pointer focus:outline-none',
-          isMilkMode
-            ? 'bg-rose-500/20 border-rose-300/50 text-rose-600'
-            : 'bg-white/70 border-white/50 text-gray-400 hover:text-gray-600 hover:bg-white/80',
+          'flex h-12 flex-[0_0_3rem] cursor-pointer items-center justify-center focus:outline-none',
+          isMilkMode ? 'bg-gray-300' : 'text-muted',
         ]"
         type="button"
       >
-        <IconMilk class="w-5 h-5" />
+        <IconMilk
+          class="h-6 w-6 transition-transform duration-300 ease-quick"
+          :class="{ 'rotate-[30deg]': isMilkMode }"
+        />
       </button>
+    </div>
 
-      <!-- Add Food Button -->
+    <div class="mb-2 flex items-center gap-0 md:mb-6">
+      <Input
+        id="protein"
+        v-model="proteinPer100g"
+        :label="isMilkMode ? 'Pr/100ml' : 'Pr/100g'"
+        :placeholder="isMilkMode ? '3.4' : '12.6'"
+        inputmode="decimal"
+        @keyup.enter="addFood"
+      />
+      <div class="h-4 border-l border-neutral-200"></div>
+      <Input
+        id="satfat"
+        v-model="saturatedFatsPer100g"
+        :label="isMilkMode ? 'Sat. Fat/100ml' : 'Sat. Fat/100g'"
+        :placeholder="isMilkMode ? '0.4' : '5.6'"
+        inputmode="decimal"
+        @keyup.enter="addFood"
+      />
+      <div class="h-4 border-l border-neutral-200"></div>
+      <Input
+        id="sugars"
+        v-model="sugarsPer100g"
+        :label="isMilkMode ? 'Sugar/100ml' : 'Sugar/100g'"
+        placeholder="700"
+        inputmode="decimal"
+        @keyup.enter="addFood"
+      />
+      <div class="h-4 border-l border-neutral-200"></div>
+      <Input
+        id="kcal"
+        v-model="kcalPer100g"
+        :label="isMilkMode ? 'kcal/100ml' : 'kcal/100g'"
+        placeholder="700"
+        inputmode="decimal"
+        @keyup.enter="addFood"
+      />
+      <div class="h-4 border-l border-neutral-200"></div>
+      <Input
+        id="amount"
+        v-model="amountEaten"
+        label="Total (g)"
+        inputmode="decimal"
+        placeholder="250"
+        @keyup.enter="addFood"
+      />
+    </div>
+    <div class="flex items-center gap-2">
       <button
-        @click="addFood"
-        class="flex-1 md:py-4 py-2 cursor-pointer bg-[#FB2C7A] text-white rounded-2xl font-medium focus:outline-none transform hover:scale-[1.02] transition-all duration-300 shadow-xl shadow-rose-500/30 hover:shadow-2xl hover:shadow-rose-500/40"
+        @click="() => (editMode ? editFood() : addFood())"
+        class="h-11 flex-1 transform cursor-pointer bg-[#4962fd] py-2 font-light text-white uppercase hover:scale-[1.02] focus:outline-none"
       >
-        Add Food
+        {{ editMode ? 'Edit' : 'Add' }}
       </button>
     </div>
   </div>

@@ -12,20 +12,20 @@ export default defineConfig({
     vue({
       template: {
         compilerOptions: {
-          isCustomElement: (tag) => tag === 'rb'
-        }
-      }
+          isCustomElement: (tag) => tag === 'rb',
+        },
+      },
     }),
     vueDevTools(),
     tailwindcss(),
     Icons({
       // experimental
       autoInstall: true,
-    })
+    }),
   ],
   resolve: {
     alias: {
-      '@': fileURLToPath(new URL('./src', import.meta.url))
+      '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
 })

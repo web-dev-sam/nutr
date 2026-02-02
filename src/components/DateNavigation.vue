@@ -1,35 +1,27 @@
 <script setup lang="ts">
-import { useDateNavigation } from '@/composables/useDateNavigation';
-import IconChevronLeft from '~icons/lucide/chevron-left'
-import IconChevronRight from '~icons/lucide/chevron-right'
+import { useDateNavigation } from '@/composables/useDateNavigation'
+import IconArrowLeft from '~icons/hugeicons/arrow-left-01'
+import IconArrowRight from '~icons/hugeicons/arrow-right-01'
 
-const {
-  formattedDate,
-  previousDay,
-  nextDay,
-  goToToday
-} = useDateNavigation()
+const { formattedDate, previousDay, nextDay, goToToday } = useDateNavigation()
 </script>
 
 <template>
-  <div class="flex items-center justify-center gap-4 mb-6 md:mb-12">
+  <div class="mb-0 flex h-32 justify-center">
     <button
-      @click="previousDay"
-      class="w-12 h-12 bg-white/60 backdrop-blur-lg border border-white/40 rounded-2xl flex items-center justify-center text-gray-600 hover:bg-white/80 hover:text-gray-800 transition-all duration-300 shadow-lg shadow-black/5 hover:shadow-xl hover:shadow-black/10"
+      @mousedown="previousDay"
+      class="flex flex-1 items-center justify-center active:bg-gray-300"
     >
-      <IconChevronLeft class="w-5 h-5" />
+      <IconArrowLeft class="h-6 w-6" />
     </button>
     <button
       @click="goToToday"
-      class="px-8 py-3 text-lg font-medium text-gray-800 hover:bg-white/40 rounded-2xl transition-all duration-300 min-w-[160px] backdrop-blur-sm"
+      class="flex flex-1 items-center justify-center text-lg active:bg-gray-300"
     >
       {{ formattedDate }}
     </button>
-    <button
-      @click="nextDay"
-      class="w-12 h-12 bg-white/60 backdrop-blur-lg border border-white/40 rounded-2xl flex items-center justify-center text-gray-600 hover:bg-white/80 hover:text-gray-800 transition-all duration-300 shadow-lg shadow-black/5 hover:shadow-xl hover:shadow-black/10"
-    >
-      <IconChevronRight class="w-5 h-5" />
+    <button @mousedown="nextDay" class="flex flex-1 items-center justify-center active:bg-gray-300">
+      <IconArrowRight class="h-6 w-6" />
     </button>
   </div>
 </template>

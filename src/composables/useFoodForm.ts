@@ -22,14 +22,27 @@ export function useFoodForm() {
     const query = foodName.value.toLowerCase().trim()
 
     // Get unique foods with their most common amount and mode
-    const uniqueFoods = new Map<string, { name: string; proteinPer100g: number; commonAmount: number; isMilkMode: boolean; kcalPer100g?: number }>()
-    foodEntries.value.forEach(entry => {
+    const uniqueFoods = new Map<
+      string,
+      {
+        name: string
+        proteinPer100g: number
+        commonAmount: number
+        isMilkMode: boolean
+        kcalPer100g?: number
+      }
+    >()
+    foodEntries.value.forEach((entry) => {
       const key = entry.name.toLowerCase()
       if (!uniqueFoods.has(key)) {
         // Find the most recent amount and mode for this food
         const allEntries = foodEntries.value
-          .filter(e => e.name.toLowerCase() === key)
-          .sort((a, b) => foodEntries.value.findIndex(e => e.id === b.id) - foodEntries.value.findIndex(e => e.id === a.id))
+          .filter((e) => e.name.toLowerCase() === key)
+          .sort(
+            (a, b) =>
+              foodEntries.value.findIndex((e) => e.id === b.id) -
+              foodEntries.value.findIndex((e) => e.id === a.id),
+          )
 
         const mostRecent = allEntries[0]
         if (mostRecent) {
@@ -38,7 +51,7 @@ export function useFoodForm() {
             proteinPer100g: entry.proteinPer100g,
             kcalPer100g: mostRecent.kcalPer100g,
             commonAmount: mostRecent.amountEaten,
-            isMilkMode: mostRecent.isMilkMode || false // Default to false for backwards compatibility
+            isMilkMode: mostRecent.isMilkMode || false, // Default to false for backwards compatibility
           })
         }
       }
@@ -47,14 +60,12 @@ export function useFoodForm() {
     const foods = Array.from(uniqueFoods.values())
 
     // Exact matches first
-    const exactMatches = foods.filter(food =>
-      food.name.toLowerCase().startsWith(query)
-    )
+    const exactMatches = foods.filter((food) => food.name.toLowerCase().startsWith(query))
 
     // Similar matches (contains query but doesn't start with it)
-    const similarMatches = foods.filter(food =>
-      food.name.toLowerCase().includes(query) &&
-      !food.name.toLowerCase().startsWith(query)
+    const similarMatches = foods.filter(
+      (food) =>
+        food.name.toLowerCase().includes(query) && !food.name.toLowerCase().startsWith(query),
     )
 
     return [...exactMatches, ...similarMatches].slice(0, 5) // Limit to 5 suggestions
@@ -89,7 +100,7 @@ export function useFoodForm() {
         event.preventDefault()
         selectedSuggestionIndex.value = Math.min(
           selectedSuggestionIndex.value + 1,
-          foodSuggestions.value.length - 1
+          foodSuggestions.value.length - 1,
         )
         break
       case 'ArrowUp':
@@ -120,7 +131,13 @@ export function useFoodForm() {
     }, 300)
   }
 
-  function selectSuggestion(suggestion: { name: string; proteinPer100g: number; commonAmount: number; isMilkMode: boolean; kcalPer100g?: number }) {
+  function selectSuggestion(suggestion: {
+    name: string
+    proteinPer100g: number
+    commonAmount: number
+    isMilkMode: boolean
+    kcalPer100g?: number
+  }) {
     foodName.value = suggestion.name
     proteinPer100g.value = suggestion.proteinPer100g.toString()
     kcalPer100g.value = suggestion.kcalPer100g?.toString() || ''
@@ -148,6 +165,6 @@ export function useFoodForm() {
     handleFoodNameInput,
     handleFoodNameKeydown,
     selectSuggestion,
-    hideSuggestions
+    hideSuggestions,
   }
 }

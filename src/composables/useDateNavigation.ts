@@ -30,7 +30,7 @@ export function useDateNavigation() {
     return selected.toLocaleDateString('en-US', {
       weekday: 'short',
       month: 'short',
-      day: 'numeric'
+      day: 'numeric',
     })
   })
 
@@ -55,6 +55,6 @@ export function useDateNavigation() {
     formattedDate,
     previousDay,
     nextDay,
-    goToToday
+    goToToday,
   }
 }
