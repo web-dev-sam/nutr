@@ -2,19 +2,20 @@
 import type { UseSwipeDirection } from '@vueuse/core'
 import { usePointerSwipe } from '@vueuse/core'
 import { computed, shallowRef, useTemplateRef } from 'vue'
-import type { FoodEntry } from '../types'
-import { formatAmount } from '@/utils/food'
+import type { SavedFoodEntry } from '../types'
+import { formatAmount, getAmountEaten } from '@/utils/food'
 import IconDelete02 from '~icons/hugeicons/delete-02'
 import IconEdit02 from '~icons/hugeicons/edit-02'
 import { useFoodEntries } from '@/composables/useFoodEntries'
 
 const props = defineProps<{
-  entry: FoodEntry
+  entry: SavedFoodEntry
+  entryId: string
 }>()
 
 const emit = defineEmits<{
-  (event: 'deleteEntry', id: string): void
-  (event: 'editEntry', id: string): void
+  (event: 'deleteEntry'): void
+  (event: 'editEntry'): void
 }>()
 
 const target = useTemplateRef('target')
@@ -28,6 +29,15 @@ const opacity = computed(() => {
   if (translateX.value >= 0) return 1
   const progress = Math.abs(translateX.value) / containerWidth.value
   return Math.max(0, 1 - progress)
+})
+
+const eatenAmounts = computed(() => {
+  return {
+    protein: getAmountEaten('protein', props.entry),
+    saturatedFats: getAmountEaten('saturatedFats', props.entry),
+    sugars: getAmountEaten('sugars', props.entry),
+    kcal: getAmountEaten('kcal', props.entry),
+  }
 })
 
 const { selectedItems, todaysEntries } = useFoodEntries()
@@ -51,7 +61,7 @@ const { distanceX, isSwiping, direction } = usePointerSwipe(target, {
       translateX.value = -containerWidth.value
       // Delete after animation
       setTimeout(() => {
-        emit('deleteEntry', props.entry.id)
+        emit('deleteEntry')
       }, 200)
     } else if (
       distanceX.value < 0 &&
@@ -59,7 +69,7 @@ const { distanceX, isSwiping, direction } = usePointerSwipe(target, {
       Math.abs(distanceX.value) / containerWidth.value >= 0.5
     ) {
       // Right action placeholder - easily add here
-      emit('editEntry', props.entry.id)
+      emit('editEntry')
       translateX.value = 0
     } else {
       translateX.value = 0
@@ -69,10 +79,10 @@ const { distanceX, isSwiping, direction } = usePointerSwipe(target, {
 
 function onEntryClick() {
   if (todaysEntries.value.length > 1) {
-    if (selectedItems.value.has(props.entry.id)) {
-      selectedItems.value.delete(props.entry.id)
+    if (selectedItems.value.has(props.entryId)) {
+      selectedItems.value.delete(props.entryId)
     } else {
-      selectedItems.value.add(props.entry.id)
+      selectedItems.value.add(props.entryId)
     }
   }
 }
@@ -92,7 +102,7 @@ function onEntryClick() {
       ref="target"
       class="relative z-10 border-t border-border bg-background px-4 py-3"
       :class="{
-        'bg-[#4962fd]/20!': selectedItems.has(props.entry.id),
+        'bg-[#4962fd]/20!': selectedItems.has(props.entryId),
       }"
       :style="{
         transform: `translateX(${translateX}px)`,
@@ -106,26 +116,28 @@ function onEntryClick() {
             <div>
               <div>
                 <div class="text-left leading-tight">{{ props.entry.name }}</div>
-                <div class="text-xs text-left text-muted">{{ formatAmount(props.entry.amountEaten) }}g ({{ Math.round(props.entry.kcalEaten!) || 0 }}kcal)</div>
+                <div class="text-left text-xs text-muted">
+                  {{ formatAmount(props.entry.amountEaten) }}g ({{ eatenAmounts.kcal }}kcal)
+                </div>
               </div>
             </div>
             <div class="flex items-center gap-2">
               <span class="text-muted">
                 <div>
                   <div class="text-xs leading-tight">Protein</div>
-                  <div class="text-sm">{{ props.entry.proteinEaten || 0 }}</div>
+                  <div class="text-sm">{{ eatenAmounts.protein }}</div>
                 </div>
               </span>
               <span class="text-muted">
                 <div>
                   <div class="text-xs leading-tight text-nowrap">Sat. Fat</div>
-                  <div class="text-sm">{{ props.entry.saturatedFatsEaten || 0 }}</div>
+                  <div class="text-sm">{{ eatenAmounts.saturatedFats }}</div>
                 </div>
               </span>
               <span class="text-muted">
                 <div>
                   <div class="text-xs leading-tight">Sugars</div>
-                  <div class="text-sm">{{ props.entry.sugarsEaten || 0 }}</div>
+                  <div class="text-sm">{{ eatenAmounts.sugars }}</div>
                 </div>
               </span>
             </div>

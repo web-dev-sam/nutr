@@ -14,9 +14,9 @@ function toggleBadStats() {
 
 <template>
   <div class="flex h-32 items-stretch justify-between text-center">
-    <span @click="toggleBadStats" class="flex-1"></span>
+    <span @mousedown="toggleBadStats" class="flex-1"></span>
     <div
-      @click="toggleBadStats"
+      @mousedown="toggleBadStats"
       class="flex basis-[30vw] cursor-default flex-col justify-center py-4 md:basis-[25vw]"
     >
       <div v-if="shownBadStat === 'saturatedFats'">
@@ -29,7 +29,7 @@ function toggleBadStats() {
       </div>
     </div>
     <div
-      @click="selectedItems.clear()"
+      @mousedown="selectedItems.clear()"
       class="flex basis-[30vw] flex-col justify-center py-4 md:basis-[25vw]"
     >
       <div class="text-sm select-none">Protein</div>

@@ -34,11 +34,7 @@ onMounted(() => {
       <div v-if="todaysEntries.length === 0" class="flex-1 py-16 text-center">
         <div class="text-lg text-gray-400 italic">No food entries</div>
       </div>
-      <FoodList
-        v-else
-        class="flex-1"
-        :todays-entries="todaysEntries"
-      />
+      <FoodList v-else class="flex-1" :todays-entries="todaysEntries" />
       <FoodForm class="px-6" />
     </div>
     <DateNavigation />

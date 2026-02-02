@@ -32,30 +32,27 @@ export function useFoodForm() {
         kcalPer100g?: number
       }
     >()
-    foodEntries.value.forEach((entry) => {
-      const key = entry.name.toLowerCase()
-      if (!uniqueFoods.has(key)) {
-        // Find the most recent amount and mode for this food
-        const allEntries = foodEntries.value
-          .filter((e) => e.name.toLowerCase() === key)
-          .sort(
-            (a, b) =>
-              foodEntries.value.findIndex((e) => e.id === b.id) -
-              foodEntries.value.findIndex((e) => e.id === a.id),
-          )
 
-        const mostRecent = allEntries[0]
-        if (mostRecent) {
+    // Iterate through dates in reverse to prioritize more recent entries
+    const dates = Object.keys(foodEntries.value).sort().reverse()
+
+    for (const date of dates) {
+      const entriesForDate = foodEntries.value[date]
+      if (!entriesForDate) continue
+
+      for (const [_id, entry] of Object.entries(entriesForDate)) {
+        const key = entry.name.toLowerCase()
+        if (!uniqueFoods.has(key)) {
           uniqueFoods.set(key, {
             name: entry.name,
             proteinPer100g: entry.proteinPer100g,
-            kcalPer100g: mostRecent.kcalPer100g,
-            commonAmount: mostRecent.amountEaten,
-            isMilkMode: mostRecent.isMilkMode || false, // Default to false for backwards compatibility
+            kcalPer100g: entry.kcalPer100g,
+            commonAmount: entry.amountEaten,
+            isMilkMode: entry.isMilkMode || false,
           })
         }
       }
-    })
+    }
 
     const foods = Array.from(uniqueFoods.values())
 

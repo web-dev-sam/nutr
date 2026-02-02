@@ -1,5 +1,5 @@
-import type { FoodEntry, FoodSuggestion } from '../types'
-import { calcMathExpr, roundGrams } from './math'
+import type { SavedFoodEntry } from '../types'
+import { calcMathExpr } from './math'
 
 export function formatAmount(amount: number): string {
   return amount % 1 === 0 ? amount.toString() : amount.toFixed(1)
@@ -15,40 +15,39 @@ export function createOrUpdateFoodEntry(data: {
   isMilkMode: boolean
   date: string
   id?: string
-}): FoodEntry | null {
+}): { id: string; entry: SavedFoodEntry } | null {
   if (!data.proteinPer100g) return null
 
   // Evaluate the amount eaten expression
   const evaluatedAmount = calcMathExpr(data.amountEaten.toString())
   if (isNaN(evaluatedAmount) || evaluatedAmount <= 0) return null
 
-  // Convert grams to ml for milk mode (milk density ≈ 1.03 g/ml)
-  const finalAmount = data.isMilkMode ? evaluatedAmount / 1.03 : evaluatedAmount
-
-  const protein = (parseFloat(data.proteinPer100g) * finalAmount) / 100
-  const kcal = data.kcalPer100g ? (parseFloat(data.kcalPer100g) * finalAmount) / 100 : undefined
-  const saturatedFats = data.saturatedFatsPer100g
-    ? (parseFloat(data.saturatedFatsPer100g) * finalAmount) / 100
-    : undefined
-  const sugars = data.sugarsPer100g ? (parseFloat(data.sugarsPer100g) * finalAmount) / 100 : undefined
-
-  const newEntry: FoodEntry = {
-    id: data.id ?? Date.now().toString(),
+  const entry: SavedFoodEntry = {
     name: data.name || 'Unnamed',
     proteinPer100g: parseFloat(data.proteinPer100g || '0'),
-    kcalPer100g: parseFloat(data.kcalPer100g || '0') || undefined, // Store the kcal if provided
+    kcalPer100g: parseFloat(data.kcalPer100g || '0') || undefined,
     saturatedFatsPer100g: parseFloat(data.saturatedFatsPer100g ?? '0') || undefined,
     sugarsPer100g: parseFloat(data.sugarsPer100g ?? '0') || undefined,
-    amountEaten: evaluatedAmount, // Store the original input amount (grams)
-    proteinEaten: roundGrams(protein),
-    kcalEaten: roundGrams(kcal),
-    saturatedFatsEaten: roundGrams(saturatedFats),
-    sugarsEaten: roundGrams(sugars),
+    amountEaten: evaluatedAmount,
     date: data.date,
     isMilkMode: data.isMilkMode,
   }
 
-  return newEntry
+  return {
+    id: data.id ?? Date.now().toString(),
+    entry,
+  }
+}
+
+export function getAmountEaten(
+  nutrient: 'protein' | 'kcal' | 'saturatedFats' | 'sugars',
+  entry: SavedFoodEntry,
+): number {
+  // Convert grams to ml for milk mode (milk density ≈ 1.03 g/ml)
+  const milkNormalizedAmountEaten = entry.isMilkMode ? entry.amountEaten / 1.03 : entry.amountEaten
+  const per100gKey = `${nutrient}Per100g` as const
+  const amountEaten = ((entry[per100gKey] ?? 0) * milkNormalizedAmountEaten) / 100
+  return Math.round(amountEaten * 10) / 10
 }
 
 export const DEFAULT_FOODS = {

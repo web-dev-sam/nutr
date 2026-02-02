@@ -1,19 +1,22 @@
 <script setup lang="ts">
-import { useFoodEntries } from '@/composables/useFoodEntries';
+import { useFoodEntries } from '@/composables/useFoodEntries'
 import FoodItem from './FoodItem.vue'
-import { ref } from 'vue';
 
-const { todaysEntries, deleteEntry, editMode, editingEntry } = useFoodEntries()
+const { todaysEntries, deleteEntry, editMode, editingEntryId } = useFoodEntries()
 </script>
 
 <template>
   <div>
     <FoodItem
-      v-for="entry in todaysEntries"
-      :key="entry.id"
+      v-for="[id, entry] in todaysEntries"
+      :key="id"
       :entry="entry"
-      @delete-entry="deleteEntry"
-      @edit-entry="editingEntry = entry; editMode = true"
+      :entry-id="id"
+      @delete-entry="deleteEntry(id)"
+      @edit-entry="
+        editingEntryId = id
+        editMode = true
+      "
     />
   </div>
 </template>

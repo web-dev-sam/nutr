@@ -1,55 +1,86 @@
 import { computed, ref } from 'vue'
-import type { FoodEntry } from '../types'
+import type { SavedFoodEntry } from '../types'
 import { useDateNavigation } from './useDateNavigation'
 import { useLocalStorage } from '@vueuse/core'
+import { getAmountEaten } from '@/utils/food'
 
-const foodEntries = useLocalStorage('nutr-entries', [] as FoodEntry[])
+const foodEntries = useLocalStorage(
+  'nutr-foods',
+  {} as Record<string, Record<string, SavedFoodEntry>>,
+)
 const { currentDateString } = useDateNavigation()
 
 const editMode = ref(false)
-const editingEntry = ref<FoodEntry | null>(null)
+const editingEntryId = ref<string | null>(null)
 const selectedItems = ref(new Set<string>())
 
 export function useFoodEntries() {
-  const todaysEntries = computed(() => {
-    return foodEntries.value
-      .filter((entry) => entry.date === (currentDateString.value || ''))
-      .sort((a, b) => b.proteinPer100g * b.amountEaten - a.proteinPer100g * a.amountEaten)
+  const todaysEntries = computed<[id: string, SavedFoodEntry][]>(() => {
+    return Object.entries(foodEntries.value[currentDateString.value] ?? {}).sort(
+      ([_idA, foodA], [_idB, foodB]) =>
+        foodB.proteinPer100g * foodB.amountEaten - foodA.proteinPer100g * foodA.amountEaten,
+    )
   })
 
   const selectedEntries = computed(() => {
     if (selectedItems.value.size === 0) {
       return todaysEntries.value
     }
-    return todaysEntries.value.filter(entry => selectedItems.value.has(entry.id))
+    return todaysEntries.value.filter(([id]) => selectedItems.value.has(id))
   })
 
   const totalProtein = computed(() => {
-    return selectedEntries.value.reduce((sum, entry) => sum + (entry.proteinEaten || 0), 0)
+    return selectedEntries.value.reduce(
+      (sum, [_id, entry]) => sum + getAmountEaten('protein', entry),
+      0,
+    )
   })
 
   const totalKcal = computed(() => {
-    return selectedEntries.value.reduce((sum, entry) => sum + (entry.kcalEaten || 0), 0)
+    return selectedEntries.value.reduce(
+      (sum, [_id, entry]) => sum + getAmountEaten('kcal', entry),
+      0,
+    )
   })
 
   const totalSaturatedFats = computed(() => {
-    return selectedEntries.value.reduce((sum, entry) => sum + (entry.saturatedFatsEaten || 0), 0)
+    return selectedEntries.value.reduce(
+      (sum, [_id, entry]) => sum + getAmountEaten('saturatedFats', entry),
+      0,
+    )
   })
 
   const totalSugar = computed(() => {
-    return selectedEntries.value.reduce((sum, entry) => sum + (entry.sugarsEaten || 0), 0)
+    return selectedEntries.value.reduce(
+      (sum, [_id, entry]) => sum + getAmountEaten('sugars', entry),
+      0,
+    )
   })
 
-  function addEntry(entry: FoodEntry) {
-    foodEntries.value.push(entry)
+  const editingEntry = computed(() => {
+    if (!editingEntryId.value) return null
+    const savedEntry = foodEntries.value[currentDateString.value]?.[editingEntryId.value]
+    if (!savedEntry) return null
+    return { id: editingEntryId.value, ...savedEntry }
+  })
+
+  function addEntry(id: string, entry: SavedFoodEntry) {
+    if (!foodEntries.value[currentDateString.value]) {
+      foodEntries.value[currentDateString.value] = {
+        [id]: entry,
+      }
+    } else {
+      foodEntries.value[currentDateString.value]![id] = entry
+    }
   }
 
   function deleteEntry(id: string) {
-    if (editingEntry.value?.id === id) {
-      editingEntry.value = null
+    if (editingEntryId.value === id) {
+      editingEntryId.value = null
       editMode.value = false
     }
-    foodEntries.value = foodEntries.value.filter((entry) => entry.id !== id)
+    delete foodEntries.value[currentDateString.value]?.[id]
+    selectedItems.value.delete(id)
   }
 
   return {
@@ -63,6 +94,7 @@ export function useFoodEntries() {
     deleteEntry,
     editMode,
     editingEntry,
-    selectedItems
+    editingEntryId,
+    selectedItems,
   }
 }

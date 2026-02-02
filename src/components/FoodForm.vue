@@ -27,32 +27,29 @@ const foodSuggestions = computed<FoodSuggestion[]>(() => {
 
   // Get unique foods with their most common amount and mode
   const uniqueFoods = new Map<string, FoodSuggestion>()
-  foodEntries.value.forEach((entry) => {
-    const key = entry.name.toLowerCase()
-    if (!uniqueFoods.has(key)) {
-      // Find the most recent amount and mode for this food
-      const allEntries = foodEntries.value
-        .filter((e) => e.name.toLowerCase() === key)
-        .sort(
-          (a, b) =>
-            foodEntries.value.findIndex((e) => e.id === b.id) -
-            foodEntries.value.findIndex((e) => e.id === a.id),
-        )
 
-      const mostRecent = allEntries[0]
-      if (mostRecent) {
+  // Iterate through dates in reverse to prioritize more recent entries
+  const dates = Object.keys(foodEntries.value).sort().reverse()
+
+  for (const date of dates) {
+    const entriesForDate = foodEntries.value[date]
+    if (!entriesForDate) continue
+
+    for (const [_id, entry] of Object.entries(entriesForDate)) {
+      const key = entry.name.toLowerCase()
+      if (!uniqueFoods.has(key)) {
         uniqueFoods.set(key, {
           name: entry.name,
           proteinPer100g: entry.proteinPer100g,
-          kcalPer100g: mostRecent.kcalPer100g,
-          saturatedFatsPer100g: mostRecent.saturatedFatsPer100g,
-          sugarsPer100g: mostRecent.sugarsPer100g,
-          amount: mostRecent.amountEaten,
-          isMilkMode: mostRecent.isMilkMode || false,
+          kcalPer100g: entry.kcalPer100g,
+          saturatedFatsPer100g: entry.saturatedFatsPer100g,
+          sugarsPer100g: entry.sugarsPer100g,
+          amount: entry.amountEaten,
+          isMilkMode: entry.isMilkMode || false,
         })
       }
     }
-  })
+  }
 
   const foods = Array.from(uniqueFoods.values())
 
@@ -60,24 +57,26 @@ const foodSuggestions = computed<FoodSuggestion[]>(() => {
   const similarMatches = foods.filter(
     (food) => food.name.toLowerCase().includes(query) && !food.name.toLowerCase().startsWith(query),
   )
-  const defaultMatches = Object.entries(DEFAULT_FOODS).filter(([name,]) => {
-    const lowerName = name.toLowerCase()
-    return (
-      lowerName.includes(query) &&
-      !exactMatches.some((food) => food.name.toLowerCase() === lowerName) &&
-      !similarMatches.some((food) => food.name.toLowerCase() === lowerName)
-    )
-  }).map(([name, data]) => {
-    return {
-      name,
-      proteinPer100g: data.proteinPer100g,
-      kcalPer100g: data.kcal,
-      saturatedFatsPer100g: data.saturatedFatsPer100g,
-      sugarsPer100g: data.sugarsPer100g,
-      amount: data.mediumPieceGram,
-      isMilkMode: false,
-    }
-  })
+  const defaultMatches = Object.entries(DEFAULT_FOODS)
+    .filter(([name]) => {
+      const lowerName = name.toLowerCase()
+      return (
+        lowerName.includes(query) &&
+        !exactMatches.some((food) => food.name.toLowerCase() === lowerName) &&
+        !similarMatches.some((food) => food.name.toLowerCase() === lowerName)
+      )
+    })
+    .map(([name, data]) => {
+      return {
+        name,
+        proteinPer100g: data.proteinPer100g,
+        kcalPer100g: data.kcal,
+        saturatedFatsPer100g: data.saturatedFatsPer100g,
+        sugarsPer100g: data.sugarsPer100g,
+        amount: data.mediumPieceGram,
+        isMilkMode: false,
+      }
+    })
   return [...exactMatches, ...similarMatches, ...defaultMatches].slice(0, 5)
 })
 
@@ -154,7 +153,7 @@ function selectSuggestion(suggestion: FoodSuggestion) {
 }
 
 function addFood() {
-  const entry = createOrUpdateFoodEntry({
+  const result = createOrUpdateFoodEntry({
     name: foodName.value,
     proteinPer100g: proteinPer100g.value,
     amountEaten: amountEaten.value,
@@ -165,8 +164,8 @@ function addFood() {
     date: currentDateString.value,
   })
 
-  if (entry) {
-    addEntry(entry)
+  if (result) {
+    addEntry(result.id, result.entry)
     resetForm()
   }
 }
@@ -174,13 +173,15 @@ function addFood() {
 function editFood() {
   if (!editingEntry.value) return
 
-  const entryIndex = foodEntries.value.findIndex((entry) => entry.id === editingEntry.value!.id)
-  const oldEntry = foodEntries.value[entryIndex]!
-  if (entryIndex > -1) {
-    foodEntries.value.splice(entryIndex, 1)
+  const oldDate = editingEntry.value.date
+  const oldId = editingEntry.value.id
+
+  // Delete the old entry
+  if (foodEntries.value[oldDate]?.[oldId]) {
+    delete foodEntries.value[oldDate][oldId]
   }
 
-  const entry = createOrUpdateFoodEntry({
+  const result = createOrUpdateFoodEntry({
     name: foodName.value,
     proteinPer100g: proteinPer100g.value,
     amountEaten: amountEaten.value,
@@ -188,28 +189,25 @@ function editFood() {
     isMilkMode: isMilkMode.value,
     saturatedFatsPer100g: saturatedFatsPer100g.value,
     sugarsPer100g: sugarsPer100g.value,
-    date: oldEntry.date,
-    id: editingEntry.value.id,
+    date: oldDate,
+    id: oldId,
   })
-  if (entry) {
-    addEntry(entry)
+  if (result) {
+    addEntry(result.id, result.entry)
     resetForm()
     editMode.value = false
   }
 }
 
 watch(editMode, (newVal) => {
-  if (newVal) {
-    const entryToEdit = foodEntries.value.find((entry) => entry.id === editingEntry.value?.id)
-    if (entryToEdit) {
-      foodName.value = entryToEdit.name
-      proteinPer100g.value = entryToEdit.proteinPer100g.toString()
-      kcalPer100g.value = entryToEdit.kcalPer100g?.toString() || ''
-      amountEaten.value = entryToEdit.amountEaten.toString()
-      saturatedFatsPer100g.value = entryToEdit.saturatedFatsPer100g?.toString() || ''
-      sugarsPer100g.value = entryToEdit.sugarsPer100g?.toString() || ''
-      isMilkMode.value = entryToEdit.isMilkMode || false
-    }
+  if (newVal && editingEntry.value) {
+    foodName.value = editingEntry.value.name
+    proteinPer100g.value = editingEntry.value.proteinPer100g.toString()
+    kcalPer100g.value = editingEntry.value.kcalPer100g?.toString() || ''
+    amountEaten.value = editingEntry.value.amountEaten.toString()
+    saturatedFatsPer100g.value = editingEntry.value.saturatedFatsPer100g?.toString() || ''
+    sugarsPer100g.value = editingEntry.value.sugarsPer100g?.toString() || ''
+    isMilkMode.value = editingEntry.value.isMilkMode || false
   }
 })
 
@@ -242,7 +240,7 @@ function handleSelectSuggestion(suggestion: FoodSuggestion) {
         </Input>
       </div>
       <button
-        @click="toggleMilkMode"
+        @mousedown="toggleMilkMode"
         :class="[
           'flex h-12 flex-[0_0_3rem] cursor-pointer items-center justify-center focus:outline-none',
           isMilkMode ? 'bg-gray-300' : 'text-muted',
@@ -264,6 +262,7 @@ function handleSelectSuggestion(suggestion: FoodSuggestion) {
         :placeholder="isMilkMode ? '3.4' : '12.6'"
         inputmode="decimal"
         @keyup.enter="addFood"
+        @focus="$event.target.select()"
       />
       <div class="h-4 border-l border-neutral-200"></div>
       <Input
@@ -273,6 +272,7 @@ function handleSelectSuggestion(suggestion: FoodSuggestion) {
         :placeholder="isMilkMode ? '0.4' : '5.6'"
         inputmode="decimal"
         @keyup.enter="addFood"
+        @focus="$event.target.select()"
       />
       <div class="h-4 border-l border-neutral-200"></div>
       <Input
@@ -282,6 +282,7 @@ function handleSelectSuggestion(suggestion: FoodSuggestion) {
         placeholder="700"
         inputmode="decimal"
         @keyup.enter="addFood"
+        @focus="$event.target.select()"
       />
       <div class="h-4 border-l border-neutral-200"></div>
       <Input
@@ -291,6 +292,7 @@ function handleSelectSuggestion(suggestion: FoodSuggestion) {
         placeholder="700"
         inputmode="decimal"
         @keyup.enter="addFood"
+        @focus="$event.target.select()"
       />
       <div class="h-4 border-l border-neutral-200"></div>
       <Input
@@ -300,11 +302,12 @@ function handleSelectSuggestion(suggestion: FoodSuggestion) {
         inputmode="decimal"
         placeholder="250"
         @keyup.enter="addFood"
+        @focus="$event.target.select()"
       />
     </div>
     <div class="flex items-center gap-2">
       <button
-        @click="() => (editMode ? editFood() : addFood())"
+        @mousedown="() => (editMode ? editFood() : addFood())"
         class="h-11 flex-1 transform cursor-pointer bg-[#4962fd] py-2 font-light text-white uppercase hover:scale-[1.02] focus:outline-none"
       >
         {{ editMode ? 'Edit' : 'Add' }}
