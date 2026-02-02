@@ -81,6 +81,17 @@ export function useFoodEntries() {
       editingEntryId.value = null
       editMode.value = 'save'
     }
+
+    const entry = foodEntries.value[currentDateString.value]?.[id]
+
+    // If this is a group, also delete all grouped items
+    if (entry && entry.isGroup && entry.groupedItemIds) {
+      for (const groupedId of entry.groupedItemIds) {
+        delete foodEntries.value[currentDateString.value]?.[groupedId]
+        selectedItems.value.delete(groupedId)
+      }
+    }
+
     delete foodEntries.value[currentDateString.value]?.[id]
     selectedItems.value.delete(id)
   }
