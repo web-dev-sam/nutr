@@ -3,7 +3,6 @@ import { ref, onMounted, onUnmounted, computed } from 'vue'
 import DateNavigation from './components/DateNavigation.vue'
 import FoodForm from './components/FoodForm.vue'
 import FoodList from './components/FoodList.vue'
-import { useDateNavigation } from './composables/useDateNavigation'
 import { useFoodEntries } from './composables/useFoodEntries'
 import DayStats from './components/DayStats.vue'
 
@@ -26,7 +25,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="flex h-screen flex-col">
+  <div class="flex h-dvh flex-col">
     <div v-if="todaysEntries.length > 0">
       <DayStats />
     </div>
