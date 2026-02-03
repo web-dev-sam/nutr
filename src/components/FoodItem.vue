@@ -8,6 +8,7 @@ import IconDelete02 from '~icons/hugeicons/delete-02'
 import IconEdit02 from '~icons/hugeicons/edit-02'
 import IconLinkBackward from '~icons/hugeicons/link-backward'
 import { useFoodEntries } from '@/composables/useFoodEntries'
+import { roundGrams } from '@/utils/math'
 
 const props = defineProps<{
   entry: SavedFoodEntry
@@ -135,32 +136,32 @@ function onEntryClick() {
           <div class="flex justify-between text-lg font-medium">
             <div>
               <div>
-                <div class="text-left text-xl leading-tight">
+                <div class="text-left text-xl leading-5">
                   <span>{{ nameParts.before }}</span>
                   <span class="text-sm text-muted">{{ nameParts.after }}</span>
                 </div>
-                <div class="text-left text-sm" style="color: rgba(0, 0, 0, 0.6);">
-                  {{ eatenAmounts.kcal }}kcal ({{ formatAmount(props.entry.amountEaten) }}g)
+                <div class="text-left text-sm">
+                  {{ eatenAmounts.kcal.toFixed(0) }}kcal ({{ formatAmount(props.entry.amountEaten) }}g)
                 </div>
               </div>
             </div>
             <div class="flex items-center gap-3 text-right">
-              <span style="color: rgba(0, 0, 0, 0.6);">
+              <span>
                 <div>
                   <div class="text-sm leading-5 uppercase tracking-tight font-bold text-muted">Sat</div>
-                  <div class="leading-4">{{ eatenAmounts.saturatedFats }}</div>
+                  <div class="leading-4">{{ formatAmount(eatenAmounts.saturatedFats) }}</div>
                 </div>
               </span>
-              <span style="color: rgba(0, 0, 0, 0.6);">
+              <span>
                 <div>
                   <div class="text-sm leading-5 uppercase tracking-tight font-bold text-muted">Sug</div>
-                  <div class="leading-4">{{ eatenAmounts.sugars }}</div>
+                  <div class="leading-4">{{ formatAmount(eatenAmounts.sugars) }}</div>
                 </div>
               </span>
-              <span style="color: rgba(0, 0, 0, 0.6);">
+              <span>
                 <div>
                   <div class="text-sm leading-5 uppercase tracking-tight font-bold text-muted">Pro</div>
-                  <div class="leading-4">{{ eatenAmounts.protein }}</div>
+                  <div class="leading-4">{{ formatAmount(eatenAmounts.protein) }}</div>
                 </div>
               </span>
             </div>

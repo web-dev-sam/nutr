@@ -1,8 +1,8 @@
 import type { SavedFoodEntry } from '../types'
-import { calcMathExpr } from './math'
+import { calcMathExpr, roundGrams } from './math'
 
 export function formatAmount(amount: number): string {
-  return amount % 1 === 0 ? amount.toString() : amount.toFixed(1)
+  return amount % 1 === 0 ? amount.toString() : roundGrams(amount).toString()
 }
 
 export function createOrUpdateFoodEntry(data: {
@@ -47,7 +47,19 @@ export function getAmountEaten(
   const milkNormalizedAmountEaten = entry.isMilkMode ? entry.amountEaten / 1.03 : entry.amountEaten
   const per100gKey = `${nutrient}Per100g` as const
   const amountEaten = ((entry[per100gKey] ?? 0) * milkNormalizedAmountEaten) / 100
-  return Math.round(amountEaten * 10) / 10
+  return amountEaten
+}
+
+export function calculateSugarPercentage(sugarGrams: number, totalKcal: number): number {
+  const KCAL_PER_GRAM_SUGAR = 4;
+  const sugarKcal = sugarGrams * KCAL_PER_GRAM_SUGAR;
+  return (sugarKcal / totalKcal) * 100;
+}
+
+export function calculateSaturatedFatPercentage(saturatedFatGrams: number, totalKcal: number): number {
+  const KCAL_PER_GRAM_FAT = 9;
+  const fatKcal = saturatedFatGrams * KCAL_PER_GRAM_FAT;
+  return (fatKcal / totalKcal) * 100;
 }
 
 export const DEFAULT_FOODS = {

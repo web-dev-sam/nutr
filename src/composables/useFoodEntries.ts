@@ -2,7 +2,7 @@ import { computed, ref, watch } from 'vue'
 import type { SavedFoodEntry, EditMode } from '../types'
 import { useDateNavigation } from './useDateNavigation'
 import { useLocalStorage } from '@vueuse/core'
-import { getAmountEaten } from '@/utils/food'
+import { calculateSaturatedFatPercentage, calculateSugarPercentage, getAmountEaten } from '@/utils/food'
 
 const foodEntries = useLocalStorage(
   'nutr-foods',
@@ -57,6 +57,23 @@ export function useFoodEntries() {
       (sum, [_id, entry]) => sum + getAmountEaten('sugars', entry),
       0,
     )
+  })
+
+  const eatenSugarRecommendation = computed(() => {
+    const score = calculateSugarPercentage(totalSugar.value, totalKcal.value)
+    if (score <= 5) return 'Very Good'
+    if (score <= 10) return 'Good'
+    if (score <= 15) return 'Moderate'
+    return 'High'
+  })
+
+  const eatenSaturatedFatRecommendation = computed(() => {
+    const score = calculateSaturatedFatPercentage(totalSaturatedFats.value, totalKcal.value)
+    console.log('Saturated Fat Score:', score)
+    if (score <= 7) return 'Very Good'
+    if (score <= 10) return 'Good'
+    if (score <= 15) return 'Moderate'
+    return 'High'
   })
 
   const editingEntry = computed(() => {
@@ -136,6 +153,8 @@ export function useFoodEntries() {
     editMode,
     editingEntry,
     editingEntryId,
+    eatenSugarRecommendation,
+    eatenSaturatedFatRecommendation,
     selectedItems,
   }
 }
