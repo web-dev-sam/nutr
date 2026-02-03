@@ -12,7 +12,7 @@ function editEntry(id: string) {
 </script>
 
 <template>
-  <div>
+  <div class="mt-2">
     <FoodItem
       v-for="[id, entry] in todaysEntries"
       :key="id"

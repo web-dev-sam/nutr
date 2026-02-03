@@ -12,28 +12,23 @@ body {
   min-height: 100dvh;
   background: var(--color-background);
   color: var(--color-text);
-  transition:
-    color 0.5s,
-    background-color 0.5s;
-  line-height: 1.6;
   font-family:
-    'Lexend',
+    'Outfit',
     -apple-system,
     'Segoe UI',
     Roboto,
-    'Fira Sans',
     sans-serif;
-  font-size: 15px;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
 @font-face {
-  font-family: 'Lexend';
+  font-family: 'Outfit';
   src:
-    url('lexend-variable.woff2') format('woff2'),
-    url('lexend-variable.woff') format('woff');
-  font-weight: normal;
+    url('Outfit.woff2') format('woff2'),
+    url('Outfit.woff') format('woff');
+  font-weight: 100;
   font-style: normal;
+  font-display: swap;
 }

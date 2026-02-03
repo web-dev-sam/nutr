@@ -21,6 +21,22 @@ const isMilkMode = ref(false)
 const showSuggestions = ref(false)
 const selectedSuggestionIndex = ref(-1)
 
+// Watch for date changes and clear edit mode
+watch(currentDateString, () => {
+  if (editMode.value === 'edit' || editMode.value === 'group') {
+    resetForm()
+    editMode.value = 'save'
+  }
+})
+
+// Watch editingEntry to exit edit mode if entry no longer exists
+watch(editingEntry, (newVal) => {
+  if (!newVal && editMode.value === 'edit') {
+    resetForm()
+    editMode.value = 'save'
+  }
+})
+
 const foodSuggestions = computed<FoodSuggestion[]>(() => {
   if (!foodName.value.trim() || !showSuggestions.value) return []
 
@@ -286,10 +302,23 @@ watch(editMode, (newVal) => {
 function handleSelectSuggestion(suggestion: FoodSuggestion) {
   selectSuggestion(suggestion)
 }
+
+defineExpose({
+  clearForm: () => {
+    resetForm()
+    if (editMode.value !== 'save') {
+      editMode.value = 'save'
+    }
+  },
+  isInteractive: (element: HTMLElement) => {
+    // Check if element is part of the form
+    return element.closest('.food-form-container') !== null
+  },
+})
 </script>
 
 <template>
-  <div>
+  <div class="food-form-container">
     <div class="flex">
       <div class="flex-1">
         <Input
@@ -299,6 +328,7 @@ function handleSelectSuggestion(suggestion: FoodSuggestion) {
           label="Title"
           placeholder="Product Company 0.1%"
           class="w-full"
+          left-aligned
           @input="handleFoodNameInput"
           @keydown="handleFoodNameKeydown"
           @blur="hideSuggestions"
@@ -315,9 +345,13 @@ function handleSelectSuggestion(suggestion: FoodSuggestion) {
         v-if="editMode !== 'group'"
         @mousedown="toggleMilkMode"
         :class="[
-          'flex h-12 flex-[0_0_3rem] cursor-pointer items-center justify-center focus:outline-none',
-          isMilkMode ? 'bg-gray-300' : 'text-muted',
+          'flex h-12 flex-[0_0_3rem] cursor-pointer items-center justify-center focus:outline-none transition-opacity',
         ]"
+        :style="{
+          background: isMilkMode ? 'hsl(123, 39%, 64%)' : 'transparent',
+          color: isMilkMode ? 'white' : '#333',
+          opacity: isMilkMode ? '1' : '0.6',
+        }"
         type="button"
       >
         <IconMilk
@@ -327,7 +361,7 @@ function handleSelectSuggestion(suggestion: FoodSuggestion) {
       </button>
     </div>
 
-    <div class="mb-2 flex items-center gap-0 md:mb-6" v-if="editMode !== 'group'">
+    <div class="mb-2 flex items-center gap-1 md:mb-6" v-if="editMode !== 'group'">
       <Input
         id="protein"
         v-model="proteinPer100g"
@@ -336,7 +370,6 @@ function handleSelectSuggestion(suggestion: FoodSuggestion) {
         @keyup.enter="addFood"
         @focus="$event.target.select()"
       />
-      <div class="h-4 border-l border-neutral-200"></div>
       <Input
         id="satfat"
         v-model="saturatedFatsPer100g"
@@ -345,16 +378,14 @@ function handleSelectSuggestion(suggestion: FoodSuggestion) {
         @keyup.enter="addFood"
         @focus="$event.target.select()"
       />
-      <div class="h-4 border-l border-neutral-200"></div>
       <Input
         id="sugars"
         v-model="sugarsPer100g"
-        :label="isMilkMode ? 'Sugar/ml' : 'Sugar/g'"
+        :label="isMilkMode ? 'Sug/ml' : 'Sug/g'"
         placeholder="2.3g"
         @keyup.enter="addFood"
         @focus="$event.target.select()"
       />
-      <div class="h-4 border-l border-neutral-200"></div>
       <Input
         id="kcal"
         :label="isMilkMode ? 'kcal/ml' : 'kcal/g'"
@@ -363,7 +394,6 @@ function handleSelectSuggestion(suggestion: FoodSuggestion) {
         @keyup.enter="addFood"
         @focus="$event.target.select()"
       />
-      <div class="h-4 border-l border-neutral-200"></div>
       <Input
         id="amount"
         label="Total"
@@ -373,11 +403,11 @@ function handleSelectSuggestion(suggestion: FoodSuggestion) {
         @focus="$event.target.select()"
       />
     </div>
-    <div class="flex items-center gap-2">
+    <div class="flex items-center gap-2 mt-2">
       <button
         @mousedown="handleSubmit"
-        class="h-11 flex-1 transform cursor-pointer bg-[#4962fd] py-2 text-white uppercase text-lg focus:outline-none"
-        :class="{ 'mt-2': editMode }"
+        class="h-11 flex-1 transform cursor-pointer py-2 text-white uppercase text-lg font-black focus:outline-none transition-opacity active:opacity-90"
+        style="background: hsl(123, 39%, 57%); border-radius: 0.75rem;"
       >
         {{ buttonText }}
       </button>

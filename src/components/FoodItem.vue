@@ -42,6 +42,18 @@ const eatenAmounts = computed(() => {
   }
 })
 
+const nameParts = computed(() => {
+  const name = props.entry.name
+  const parenIndex = name.indexOf('(')
+  if (parenIndex === -1) {
+    return { before: name, after: '' }
+  }
+  return {
+    before: name.substring(0, parenIndex),
+    after: name.substring(parenIndex),
+  }
+})
+
 const { selectedItems, todaysEntries } = useFoodEntries()
 const { distanceX, isSwiping, direction } = usePointerSwipe(target, {
   disableTextSelect: true,
@@ -98,22 +110,24 @@ function onEntryClick() {
   <div
     ref="container"
     class="relative overflow-hidden"
+    data-food-item
     :class="{
       'bg-red-500': direction === 'left',
-      'bg-[#4962fd]': direction === 'right',
+      'bg-blue-500': direction === 'right',
     }"
     @click="onEntryClick"
   >
     <div
       ref="target"
-      class="relative z-10 border-t border-border bg-background px-4 py-3"
-      :class="{
-        'bg-[#4962fd]/20!': selectedItems.has(props.entryId),
-      }"
+      class="relative z-10 px-4 py-2"
       :style="{
+        background: '#ecf3f6',
         transform: `translateX(${translateX}px)`,
         opacity,
         transition: isSwiping ? 'none' : 'transform 0.2s ease, opacity 0.2s ease',
+      }"
+      :class="{
+        'bg-[#ccf8e2]!': selectedItems.has(props.entryId),
       }"
     >
       <div class="flex items-center justify-between">
@@ -121,29 +135,32 @@ function onEntryClick() {
           <div class="flex justify-between text-lg font-medium">
             <div>
               <div>
-                <div class="text-left text-xl leading-tight">{{ props.entry.name }}</div>
-                <div class="text-left text-sm text-muted">
-                  {{ formatAmount(props.entry.amountEaten) }}g ({{ eatenAmounts.kcal }}kcal)
+                <div class="text-left text-xl leading-tight">
+                  <span>{{ nameParts.before }}</span>
+                  <span class="text-sm text-muted">{{ nameParts.after }}</span>
+                </div>
+                <div class="text-left text-sm" style="color: rgba(0, 0, 0, 0.6);">
+                  {{ eatenAmounts.kcal }}kcal ({{ formatAmount(props.entry.amountEaten) }}g)
                 </div>
               </div>
             </div>
-            <div class="flex items-center gap-2 text-right">
-              <span class="text-muted">
+            <div class="flex items-center gap-3 text-right">
+              <span style="color: rgba(0, 0, 0, 0.6);">
                 <div>
-                  <div class="text-sm leading-tight text-nowrap">Sats</div>
-                  <div class="text-sm">{{ eatenAmounts.saturatedFats }}</div>
+                  <div class="text-sm leading-5 uppercase tracking-tight font-bold text-muted">Sat</div>
+                  <div class="leading-4">{{ eatenAmounts.saturatedFats }}</div>
                 </div>
               </span>
-              <span class="text-muted">
+              <span style="color: rgba(0, 0, 0, 0.6);">
                 <div>
-                  <div class="text-sm leading-tight">Sugs</div>
-                  <div class="text-sm">{{ eatenAmounts.sugars }}</div>
+                  <div class="text-sm leading-5 uppercase tracking-tight font-bold text-muted">Sug</div>
+                  <div class="leading-4">{{ eatenAmounts.sugars }}</div>
                 </div>
               </span>
-              <span class="text-muted">
+              <span style="color: rgba(0, 0, 0, 0.6);">
                 <div>
-                  <div class="text-sm leading-tight">Prots</div>
-                  <div class="text-sm">{{ eatenAmounts.protein }}</div>
+                  <div class="text-sm leading-5 uppercase tracking-tight font-bold text-muted">Pro</div>
+                  <div class="leading-4">{{ eatenAmounts.protein }}</div>
                 </div>
               </span>
             </div>

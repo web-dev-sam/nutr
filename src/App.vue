@@ -1,14 +1,64 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, computed } from 'vue'
-import DateNavigation from './components/DateNavigation.vue'
 import FoodForm from './components/FoodForm.vue'
 import FoodList from './components/FoodList.vue'
 import { useFoodEntries } from './composables/useFoodEntries'
 import DayStats from './components/DayStats.vue'
+import { useDateNavigation } from './composables/useDateNavigation'
+import { useSwipe } from '@vueuse/core'
 
 const { todaysEntries } = useFoodEntries()
+const { previousDay, nextDay, goToToday } = useDateNavigation()
+
+const appContainer = ref<HTMLElement | null>(null)
+const foodFormRef = ref<InstanceType<typeof FoodForm> | null>(null)
+const lastTapTime = ref(0)
+
+// Handle double tap and clear form on outside click
+function handleTap(event: MouseEvent) {
+  const target = event.target as HTMLElement
+  
+  // Check if click is on an interactive element
+  const isInteractive = 
+    target.closest('button') ||
+    target.closest('input') ||
+    target.closest('.food-form-container') ||
+    target.closest('[data-food-item]')
+  
+  // Clear form if clicking outside interactive elements
+  if (!isInteractive && foodFormRef.value) {
+    foodFormRef.value.clearForm()
+  }
+  
+  // Handle double tap for today
+  const now = Date.now()
+  if (now - lastTapTime.value < 300) {
+    goToToday()
+  }
+  lastTapTime.value = now
+}
 
 onMounted(() => {
+  // Setup swipe gestures
+  if (appContainer.value) {
+    useSwipe(appContainer.value, {
+      threshold: 50,
+      onSwipeEnd(e: TouchEvent, direction: any) {
+        // Ignore swipes that originate from food items
+        const target = e.target as HTMLElement
+        if (target && target.closest('[data-food-item]')) {
+          return
+        }
+        
+        if (direction === 'left') {
+          nextDay()
+        } else if (direction === 'right') {
+          previousDay()
+        }
+      },
+    })
+  }
+
   // PWA Install prompt debugging
   let deferredPrompt: Event | null = null
   window.addEventListener('beforeinstallprompt', (e: Event) => {
@@ -25,17 +75,11 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="flex h-dvh flex-col">
-    <div v-if="todaysEntries.length > 0">
-      <DayStats />
+  <div ref="appContainer" class="flex h-dvh flex-col" @click="handleTap">
+    <DayStats class="flex-shrink-0" />
+    <div class="mx-auto mt-1 flex w-full max-w-md flex-1 min-h-0 flex-col">
+      <FoodList class="flex-1 min-h-0 overflow-auto" :todays-entries="todaysEntries" />
+      <FoodForm ref="foodFormRef" class="flex-shrink-0 p-4" />
     </div>
-    <div class="mx-auto mt-1 flex w-full max-w-md flex-1 flex-col pb-6">
-      <div v-if="todaysEntries.length === 0" class="flex-1 py-16 text-center">
-        <div class="text-lg text-gray-400 italic">No food entries</div>
-      </div>
-      <FoodList v-else class="flex-1" :todays-entries="todaysEntries" />
-      <FoodForm class="px-6" />
-    </div>
-    <DateNavigation />
   </div>
 </template>

@@ -3,11 +3,15 @@
   --font-family-lexend: 'Lexend', sans-serif;
   --font-family-nunito: 'Nunito Sans', sans-serif;
 
-  --color-background: #ecf3f6;
-  --color-border: #b9c4d4;
-  --color-muted: var(--color-gray-400);
-  --color-heading: var(--vt-c-text-light-1);
-  --color-text: var(--vt-c-text-light-1);
+  /* Green "healthy foods" color system */
+  --color-background: #ecf3f6; /* Main page background */
+  --color-text: #333; /* Dark text */
+  --color-muted: #999; /* Dark text */
+  --color-green-primary: hsl(123, 39%, 57%); /* Green for stats/buttons */
+  --color-primary: hsl(131, 46%, 34%); /* Main CTA button */
+  --color-primary-dark: hsl(131, 46%, 28%); /* Hover state */
+  --color-navigation: hsl(123, 39%, 64%); /* Navigation buttons */
+  --color-border: hsl(123, 39%, 64%); /* Borders and HRs */
 
   --section-gap: 160px;
 
