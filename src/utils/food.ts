@@ -51,12 +51,14 @@ export function getAmountEaten(
 }
 
 export function calculateSugarPercentage(sugarGrams: number, totalKcal: number): number {
+  if (totalKcal === 0) return 0;
   const KCAL_PER_GRAM_SUGAR = 4;
   const sugarKcal = sugarGrams * KCAL_PER_GRAM_SUGAR;
   return (sugarKcal / totalKcal) * 100;
 }
 
 export function calculateSaturatedFatPercentage(saturatedFatGrams: number, totalKcal: number): number {
+  if (totalKcal === 0) return 0;
   const KCAL_PER_GRAM_FAT = 9;
   const fatKcal = saturatedFatGrams * KCAL_PER_GRAM_FAT;
   return (fatKcal / totalKcal) * 100;
