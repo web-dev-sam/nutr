@@ -6,9 +6,11 @@ import { useFoodEntries } from './composables/useFoodEntries'
 import DayStats from './components/DayStats.vue'
 import { useDateNavigation } from './composables/useDateNavigation'
 import { useSwipe } from '@vueuse/core'
+import { useVisualViewport } from './composables/useVisualViewport'
 
 const { todaysEntries } = useFoodEntries()
 const { previousDay, nextDay, goToToday } = useDateNavigation()
+const { height } = useVisualViewport()
 
 const appContainer = ref<HTMLElement | null>(null)
 const foodFormRef = ref<InstanceType<typeof FoodForm> | null>(null)
@@ -75,7 +77,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div ref="appContainer" class="flex h-dvh flex-col" @click="handleTap">
+  <div ref="appContainer" :style="{ height: `${height}px`, overflow: 'hidden' }" class="flex flex-col" @click="handleTap">
     <DayStats class="flex-shrink-0" />
     <div class="mx-auto mt-1 flex w-full max-w-md flex-1 min-h-0 flex-col">
       <FoodList class="flex-1 min-h-0 overflow-auto" :todays-entries="todaysEntries" />
