@@ -11,13 +11,15 @@
       :name="id"
       v-bind="attrs"
     />
-    <label
-      v-if="label"
-      :for="id"
-      class="pointer-events-none absolute top-0.5 left-0 w-full text-center text-[0.69rem] font-medium text-muted"
-    >
-      {{ label }}
-    </label>
+    <slot name="label">
+      <label
+        v-if="label"
+        :for="id"
+        class="pointer-events-none absolute top-0.5 left-0 w-full text-center text-sm font-medium text-muted"
+      >
+        {{ label }}
+      </label>
+    </slot>
   </div>
   <div class="relative">
     <div

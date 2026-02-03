@@ -331,9 +331,8 @@ function handleSelectSuggestion(suggestion: FoodSuggestion) {
       <Input
         id="protein"
         v-model="proteinPer100g"
-        :label="isMilkMode ? 'Pr/100ml' : 'Pr/100g'"
+        :label="isMilkMode ? 'Prot/ml' : 'Prot/g'"
         :placeholder="isMilkMode ? '3.4' : '12.6'"
-        inputmode="decimal"
         @keyup.enter="addFood"
         @focus="$event.target.select()"
       />
@@ -341,9 +340,8 @@ function handleSelectSuggestion(suggestion: FoodSuggestion) {
       <Input
         id="satfat"
         v-model="saturatedFatsPer100g"
-        :label="isMilkMode ? 'Sat. Fat/100ml' : 'Sat. Fat/100g'"
-        :placeholder="isMilkMode ? '0.4' : '5.6'"
-        inputmode="decimal"
+        :label="isMilkMode ? 'SFats/ml' : 'SFats/g'"
+        placeholder="0.4g"
         @keyup.enter="addFood"
         @focus="$event.target.select()"
       />
@@ -351,29 +349,26 @@ function handleSelectSuggestion(suggestion: FoodSuggestion) {
       <Input
         id="sugars"
         v-model="sugarsPer100g"
-        :label="isMilkMode ? 'Sugar/100ml' : 'Sugar/100g'"
-        placeholder="700"
-        inputmode="decimal"
+        :label="isMilkMode ? 'Sugar/ml' : 'Sugar/g'"
+        placeholder="2.3g"
         @keyup.enter="addFood"
         @focus="$event.target.select()"
       />
       <div class="h-4 border-l border-neutral-200"></div>
       <Input
         id="kcal"
+        :label="isMilkMode ? 'kcal/ml' : 'kcal/g'"
         v-model="kcalPer100g"
-        :label="isMilkMode ? 'kcal/100ml' : 'kcal/100g'"
-        placeholder="700"
-        inputmode="decimal"
+        placeholder="92kcal"
         @keyup.enter="addFood"
         @focus="$event.target.select()"
       />
       <div class="h-4 border-l border-neutral-200"></div>
       <Input
         id="amount"
+        label="Total"
         v-model="amountEaten"
-        label="Total (g)"
-        inputmode="decimal"
-        placeholder="250"
+        placeholder="250g"
         @keyup.enter="addFood"
         @focus="$event.target.select()"
       />
@@ -381,7 +376,7 @@ function handleSelectSuggestion(suggestion: FoodSuggestion) {
     <div class="flex items-center gap-2">
       <button
         @mousedown="handleSubmit"
-        class="h-11 flex-1 transform cursor-pointer bg-[#4962fd] py-2 font-light text-white uppercase hover:scale-[1.02] focus:outline-none"
+        class="h-11 flex-1 transform cursor-pointer bg-[#4962fd] py-2 text-white uppercase text-lg focus:outline-none"
         :class="{ 'mt-2': editMode }"
       >
         {{ buttonText }}

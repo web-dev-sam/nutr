@@ -121,29 +121,29 @@ function onEntryClick() {
           <div class="flex justify-between text-lg font-medium">
             <div>
               <div>
-                <div class="text-left leading-tight">{{ props.entry.name }}</div>
-                <div class="text-left text-xs text-muted">
+                <div class="text-left text-xl leading-tight">{{ props.entry.name }}</div>
+                <div class="text-left text-sm text-muted">
                   {{ formatAmount(props.entry.amountEaten) }}g ({{ eatenAmounts.kcal }}kcal)
                 </div>
               </div>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2 text-right">
               <span class="text-muted">
                 <div>
-                  <div class="text-xs leading-tight">Protein</div>
-                  <div class="text-sm">{{ eatenAmounts.protein }}</div>
-                </div>
-              </span>
-              <span class="text-muted">
-                <div>
-                  <div class="text-xs leading-tight text-nowrap">Sat. Fat</div>
+                  <div class="text-sm leading-tight text-nowrap">Sats</div>
                   <div class="text-sm">{{ eatenAmounts.saturatedFats }}</div>
                 </div>
               </span>
               <span class="text-muted">
                 <div>
-                  <div class="text-xs leading-tight">Sugars</div>
+                  <div class="text-sm leading-tight">Sugs</div>
                   <div class="text-sm">{{ eatenAmounts.sugars }}</div>
+                </div>
+              </span>
+              <span class="text-muted">
+                <div>
+                  <div class="text-sm leading-tight">Prots</div>
+                  <div class="text-sm">{{ eatenAmounts.protein }}</div>
                 </div>
               </span>
             </div>
@@ -161,7 +161,7 @@ function onEntryClick() {
           }"
         />
         <span
-          class="text-xs font-light tracking-wide text-white uppercase transition-opacity"
+          class="text-sm font-light tracking-wide text-white uppercase transition-opacity"
           :class="{
             'opacity-100': direction === 'right',
             'opacity-0': direction !== 'right',
@@ -179,7 +179,7 @@ function onEntryClick() {
           }"
         />
         <span
-          class="text-xs font-light tracking-wide text-white uppercase transition-opacity"
+          class="text-sm font-light tracking-wide text-white uppercase transition-opacity"
           :class="{
             'opacity-100': direction === 'right',
             'opacity-0': direction !== 'right',
@@ -191,7 +191,7 @@ function onEntryClick() {
     </div>
     <div class="absolute inset-y-0 right-0 mr-4 flex items-center gap-2" v-if="isSwiping">
       <span
-        class="text-xs font-light tracking-wide text-white uppercase transition-opacity"
+        class="text-sm font-light tracking-wide text-white uppercase transition-opacity"
         :class="{
           'opacity-100': direction === 'left',
           'opacity-0': direction !== 'left',

@@ -20,24 +20,24 @@ function toggleBadStats() {
       class="flex basis-[30vw] cursor-default flex-col justify-center py-4 md:basis-[25vw]"
     >
       <div v-if="shownBadStat === 'saturatedFats'">
-        <div class="text-sm whitespace-nowrap select-none">Sat. Fat</div>
-        <div class="text-lg font-black">{{ totalSaturatedFats.toFixed(1) }}g</div>
+        <div class="text-lg whitespace-nowrap select-none">Sat. Fat</div>
+        <div class="text-xl font-black">{{ totalSaturatedFats.toFixed(1) }}g</div>
       </div>
       <div v-else>
-        <div class="text-sm select-none">Sugars</div>
-        <div class="text-lg font-black">{{ totalSugar.toFixed(1) }}g</div>
+        <div class="text-lg select-none">Sugars</div>
+        <div class="text-xl font-black">{{ totalSugar.toFixed(1) }}g</div>
       </div>
     </div>
     <div
       @mousedown="selectedItems.clear()"
       class="flex basis-[30vw] flex-col justify-center py-4 md:basis-[25vw]"
     >
-      <div class="text-sm select-none">Protein</div>
-      <div class="text-3xl font-black">{{ totalProtein.toFixed(1) }}g</div>
+      <div class="text-lg select-none">Protein</div>
+      <div class="text-4xl font-black">{{ totalProtein.toFixed(1) }}g</div>
     </div>
     <div class="flex basis-[30vw] flex-col justify-center py-4 md:basis-[25vw]">
-      <div class="text-sm select-none">Calories</div>
-      <div class="text-lg font-black">{{ totalKcal.toFixed(0) }}</div>
+      <div class="text-lg select-none">Calories</div>
+      <div class="text-xl font-black">{{ totalKcal.toFixed(0) }}</div>
     </div>
     <span class="flex-1"></span>
   </div>
