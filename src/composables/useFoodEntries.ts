@@ -3,6 +3,8 @@ import type { SavedFoodEntry, EditMode } from '../types'
 import { useDateNavigation } from './useDateNavigation'
 import { useLocalStorage } from '@vueuse/core'
 import {
+  calculateFiberPercentage,
+  calculateSaltPercentage,
   calculateSaturatedFatPercentage,
   calculateSugarPercentage,
   getAmountEaten,
@@ -17,6 +19,13 @@ const { currentDateString } = useDateNavigation()
 const editMode = ref<EditMode>('save')
 const editingEntryId = ref<string | null>(null)
 const selectedItems = ref(new Set<string>())
+const displayMode = ref<'good' | 'bad' | 'cost'>('good')
+const costPerMode = ref<'protein' | 'kcal'>('protein')
+
+// Rotate cost per mode every second
+setInterval(() => {
+  costPerMode.value = costPerMode.value === 'protein' ? 'kcal' : 'protein'
+}, 3000)
 
 export function useFoodEntries() {
   const todaysEntries = computed<[id: string, SavedFoodEntry][]>(() => {
@@ -63,6 +72,33 @@ export function useFoodEntries() {
     )
   })
 
+  const totalCost = computed(() => {
+    return selectedEntries.value.reduce((sum, [_id, entry]) => {
+      if (entry.cost && entry.costAmount) {
+        return sum + (entry.amountEaten * entry.cost) / entry.costAmount
+      }
+      return sum
+    }, 0)
+  })
+
+  const totalFiber = computed(() => {
+    return selectedEntries.value.reduce(
+      (sum, [_id, entry]) => sum + ((entry.fiberPer100g ?? 0) * entry.amountEaten) / 100,
+      0,
+    )
+  })
+
+  const totalSalt = computed(() => {
+    return selectedEntries.value.reduce(
+      (sum, [_id, entry]) => sum + ((entry.saltPer100g ?? 0) * entry.amountEaten) / 100,
+      0,
+    )
+  })
+
+  const fullyEnteredCosts = computed(() => {
+    return selectedEntries.value.every(([_, e]) => e.cost && e.costAmount)
+  })
+
   const eatenSugarRecommendation = computed(() => {
     const score = calculateSugarPercentage(totalSugar.value, totalKcal.value)
     if (score <= 5) return 'Very Good'
@@ -73,10 +109,27 @@ export function useFoodEntries() {
 
   const eatenSaturatedFatRecommendation = computed(() => {
     const score = calculateSaturatedFatPercentage(totalSaturatedFats.value, totalKcal.value)
-    console.log('Saturated Fat Score:', score)
     if (score <= 7) return 'Very Good'
     if (score <= 10) return 'Good'
     if (score <= 15) return 'Moderate'
+    return 'High'
+  })
+
+  const eatenFiberRecommendation = computed(() => {
+    const score = calculateFiberPercentage(totalFiber.value)
+
+    if (score >= 100) return 'Very Good'
+    if (score >= 75) return 'Good'
+    if (score >= 50) return 'Low'
+    return 'Not enough'
+  })
+
+  const eatenSaltRecommendation = computed(() => {
+    const score = calculateSaltPercentage(totalSalt.value)
+
+    if (score <= 75) return 'Very Good'
+    if (score <= 100) return 'Good'
+    if (score <= 150) return 'Moderate'
     return 'High'
   })
 
@@ -132,6 +185,16 @@ export function useFoodEntries() {
     }
   }
 
+  function toggleDisplayMode() {
+    if (displayMode.value === 'good') {
+      displayMode.value = 'bad'
+    } else if (displayMode.value === 'bad') {
+      displayMode.value = 'cost'
+    } else {
+      displayMode.value = 'good'
+    }
+  }
+
   // Watch for selection changes to update editMode
   watch(
     () => selectedItems.value.size,
@@ -151,6 +214,9 @@ export function useFoodEntries() {
     totalSaturatedFats,
     totalSugar,
     totalKcal,
+    totalCost,
+    totalFiber,
+    totalSalt,
     addEntry,
     deleteEntry,
     ungroupEntry,
@@ -159,6 +225,12 @@ export function useFoodEntries() {
     editingEntryId,
     eatenSugarRecommendation,
     eatenSaturatedFatRecommendation,
+    eatenFiberRecommendation,
+    eatenSaltRecommendation,
     selectedItems,
+    displayMode,
+    fullyEnteredCosts,
+    toggleDisplayMode,
+    costPerMode,
   }
 }

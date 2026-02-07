@@ -43,6 +43,22 @@ const eatenAmounts = computed(() => {
   }
 })
 
+const cost = computed(() => {
+  if (props.entry.cost && props.entry.costAmount) {
+    return (props.entry.amountEaten * props.entry.cost) / props.entry.costAmount
+  }
+  return null
+})
+
+const costPerUnit = computed(() => {
+  if (!cost.value) return null
+  const unit =
+    costPerMode.value === 'protein'
+      ? (props.entry.proteinPer100g * props.entry.amountEaten) / 100
+      : getAmountEaten('kcal', props.entry)
+  return unit > 0 ? (cost.value * 1000) / unit : null
+})
+
 const nameParts = computed(() => {
   const name = props.entry.name
   const parenIndex = name.indexOf('(')
@@ -55,7 +71,8 @@ const nameParts = computed(() => {
   }
 })
 
-const { selectedItems, todaysEntries } = useFoodEntries()
+const { selectedItems, todaysEntries, displayMode, toggleDisplayMode, costPerMode } =
+  useFoodEntries()
 const { distanceX, isSwiping, direction } = usePointerSwipe(target, {
   disableTextSelect: true,
   onSwipe(e: PointerEvent) {
@@ -147,16 +164,38 @@ function onEntryClick() {
                 </div>
               </div>
             </div>
-            <div class="flex items-center gap-3 text-right">
-              <span>
+            <div class="flex items-center gap-3 text-right" @click="toggleDisplayMode">
+              <span v-if="displayMode === 'good'">
                 <div>
                   <div class="text-sm leading-5 font-bold tracking-tight text-muted uppercase">
-                    Sat
+                    Fiber
+                  </div>
+                  <div class="leading-4">
+                    {{
+                      formatAmount(
+                        ((props.entry.fiberPer100g ?? 0) * props.entry.amountEaten) / 100,
+                      )
+                    }}
+                  </div>
+                </div>
+              </span>
+              <span v-if="displayMode === 'good'">
+                <div>
+                  <div class="text-sm leading-5 font-bold tracking-tight text-muted uppercase">
+                    Pro
+                  </div>
+                  <div class="leading-4">{{ formatAmount(eatenAmounts.protein) }}</div>
+                </div>
+              </span>
+              <span v-if="displayMode === 'bad'">
+                <div>
+                  <div class="text-sm leading-5 font-bold tracking-tight text-muted uppercase">
+                    SFat
                   </div>
                   <div class="leading-4">{{ formatAmount(eatenAmounts.saturatedFats) }}</div>
                 </div>
               </span>
-              <span>
+              <span v-if="displayMode === 'bad'">
                 <div>
                   <div class="text-sm leading-5 font-bold tracking-tight text-muted uppercase">
                     Sug
@@ -164,12 +203,34 @@ function onEntryClick() {
                   <div class="leading-4">{{ formatAmount(eatenAmounts.sugars) }}</div>
                 </div>
               </span>
-              <span>
+              <span v-if="displayMode === 'bad'">
                 <div>
                   <div class="text-sm leading-5 font-bold tracking-tight text-muted uppercase">
-                    Pro
+                    Salt
                   </div>
-                  <div class="leading-4">{{ formatAmount(eatenAmounts.protein) }}</div>
+                  <div class="leading-4">
+                    {{
+                      formatAmount(((props.entry.saltPer100g ?? 0) * props.entry.amountEaten) / 100)
+                    }}
+                  </div>
+                </div>
+              </span>
+              <span v-if="displayMode === 'cost'">
+                <div>
+                  <div class="text-sm leading-5 font-bold tracking-tight text-muted uppercase">
+                    Cost
+                  </div>
+                  <div class="leading-4">{{ cost ? '€' + cost.toFixed(2) : '-' }}</div>
+                </div>
+              </span>
+              <span v-if="displayMode === 'cost'" class="inline-block w-7">
+                <div>
+                  <div class="text-sm leading-5 font-bold tracking-tight text-muted uppercase">
+                    €/{{ costPerMode === 'protein' ? 'P' : 'K' }}
+                  </div>
+                  <div v-if="cost && costPerUnit" class="leading-4">
+                    {{ costPerUnit.toFixed(0) }}
+                  </div>
                 </div>
               </span>
             </div>

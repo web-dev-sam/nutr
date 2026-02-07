@@ -12,6 +12,10 @@ export function createOrUpdateFoodEntry(data: {
   kcalPer100g: string
   saturatedFatsPer100g?: string
   sugarsPer100g?: string
+  fiberPer100g?: string
+  saltPer100g?: string
+  cost?: string
+  costAmount?: string
   isMilkMode: boolean
   date: string
   id?: string
@@ -28,9 +32,13 @@ export function createOrUpdateFoodEntry(data: {
     kcalPer100g: parseFloat(data.kcalPer100g || '0') || undefined,
     saturatedFatsPer100g: parseFloat(data.saturatedFatsPer100g ?? '0') || undefined,
     sugarsPer100g: parseFloat(data.sugarsPer100g ?? '0') || undefined,
+    fiberPer100g: parseFloat(data.fiberPer100g ?? '0') || undefined,
+    saltPer100g: parseFloat(data.saltPer100g ?? '0') || undefined,
     amountEaten: evaluatedAmount,
     date: data.date,
     isMilkMode: data.isMilkMode,
+    cost: parseFloat(data.cost || '0') || undefined,
+    costAmount: parseFloat(data.costAmount || '100') || undefined,
   }
 
   return {
@@ -50,6 +58,9 @@ export function getAmountEaten(
   return amountEaten
 }
 
+/**
+ * WHO recommends less than 10% of total energy intake from free sugars, ideally less than 5% for additional health benefits
+ */
 export function calculateSugarPercentage(sugarGrams: number, totalKcal: number): number {
   if (totalKcal === 0) return 0
   const KCAL_PER_GRAM_SUGAR = 4
@@ -57,6 +68,9 @@ export function calculateSugarPercentage(sugarGrams: number, totalKcal: number):
   return (sugarKcal / totalKcal) * 100
 }
 
+/**
+ * WHO recommends less than 10% of total energy intake from saturated fats, ideally less than 7% for additional health benefits
+ */
 export function calculateSaturatedFatPercentage(
   saturatedFatGrams: number,
   totalKcal: number,
@@ -65,6 +79,20 @@ export function calculateSaturatedFatPercentage(
   const KCAL_PER_GRAM_FAT = 9
   const fatKcal = saturatedFatGrams * KCAL_PER_GRAM_FAT
   return (fatKcal / totalKcal) * 100
+}
+
+/**
+ * WHO recommends less than 5g of salt per day for adults
+ */
+export function calculateSaltPercentage(saltGrams: number, maxSalt = 5) {
+  return (saltGrams / maxSalt) * 100
+}
+
+/**
+ * WHO recommends at least 25g of fiber per day for adults
+ */
+export function calculateFiberPercentage(fiberGrams: number, recommendedFiber = 25) {
+  return (fiberGrams / recommendedFiber) * 100
 }
 
 export const DEFAULT_FOODS = {

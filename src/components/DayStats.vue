@@ -9,9 +9,17 @@ const {
   totalSaturatedFats,
   totalSugar,
   totalKcal,
+  totalCost,
+  totalFiber,
+  totalSalt,
   selectedItems,
   eatenSugarRecommendation,
   eatenSaturatedFatRecommendation,
+  eatenFiberRecommendation,
+  eatenSaltRecommendation,
+  displayMode,
+  fullyEnteredCosts,
+  costPerMode,
 } = useFoodEntries()
 const { formattedDate } = useDateNavigation()
 const shownBadStat = ref<BadStat>(BAD_STAT.SATURATED_FATS)
@@ -23,18 +31,46 @@ const badStatColor = computed(() => {
       : eatenSaturatedFatRecommendation.value === 'High'
         ? 'bg-red-600'
         : ''
-  } else {
+  } else if (shownBadStat.value === BAD_STAT.SUGARS) {
     return eatenSugarRecommendation.value === 'Moderate'
       ? 'bg-yellow-600'
       : eatenSugarRecommendation.value === 'High'
         ? 'bg-red-600'
         : ''
+  } else if (shownBadStat.value === BAD_STAT.SALT) {
+    return eatenSaltRecommendation.value === 'Moderate'
+      ? 'bg-yellow-600'
+      : eatenSaltRecommendation.value === 'High'
+        ? 'bg-red-600'
+        : ''
+  } else if (shownBadStat.value === BAD_STAT.FIBER) {
+    // For fiber, higher is better, so "High" is actually good
+    return eatenFiberRecommendation.value === 'Low'
+      ? 'bg-yellow-600'
+      : eatenFiberRecommendation.value === 'Not enough'
+        ? 'bg-red-600'
+        : ''
   }
+  return ''
 })
 
 function toggleBadStats() {
-  shownBadStat.value =
-    shownBadStat.value === BAD_STAT.SATURATED_FATS ? BAD_STAT.SUGARS : BAD_STAT.SATURATED_FATS
+  if (shownBadStat.value === BAD_STAT.SATURATED_FATS) {
+    shownBadStat.value = BAD_STAT.SUGARS
+  } else if (shownBadStat.value === BAD_STAT.SUGARS) {
+    shownBadStat.value = BAD_STAT.SALT
+  } else if (shownBadStat.value === BAD_STAT.SALT) {
+    shownBadStat.value = BAD_STAT.FIBER
+  } else {
+    shownBadStat.value = BAD_STAT.SATURATED_FATS
+  }
+
+  // Update displayMode based on the stat being shown
+  if (shownBadStat.value === BAD_STAT.FIBER) {
+    displayMode.value = 'good'
+  } else {
+    displayMode.value = 'bad'
+  }
 }
 </script>
 
@@ -51,15 +87,25 @@ function toggleBadStats() {
       class="flex basis-[30vw] cursor-default flex-col justify-start rounded-bl-4xl pt-8 pb-3 md:basis-[25vw]"
       :class="badStatColor"
     >
-      <div v-if="shownBadStat === 'saturatedFats'">
+      <div v-if="displayMode === 'good' || displayMode === 'cost'">
+        <div class="text-lg leading-8 font-black select-none">FIBER</div>
+        <div class="text-xl font-black">{{ totalFiber.toFixed(1) }}</div>
+        <div class="text-xs font-medium opacity-60">{{ eatenFiberRecommendation }}</div>
+      </div>
+      <div v-else-if="displayMode === 'bad' && shownBadStat === 'saturatedFats'">
         <div class="text-lg leading-8 font-black whitespace-nowrap select-none">SFAT</div>
         <div class="text-xl font-black">{{ totalSaturatedFats.toFixed(1) }}</div>
         <div class="text-xs font-medium opacity-60">{{ eatenSaturatedFatRecommendation }}</div>
       </div>
-      <div v-else>
+      <div v-else-if="displayMode === 'bad' && shownBadStat === 'sugars'">
         <div class="text-lg leading-8 font-black select-none">SUGAR</div>
         <div class="text-xl font-black">{{ totalSugar.toFixed(1) }}</div>
         <div class="text-xs font-medium opacity-60">{{ eatenSugarRecommendation }}</div>
+      </div>
+      <div v-else-if="displayMode === 'bad' && shownBadStat === 'salt'">
+        <div class="text-lg leading-8 font-black select-none">SALT</div>
+        <div class="text-xl font-black">{{ totalSalt?.toFixed(1) || '0.0' }}</div>
+        <div class="text-xs font-medium opacity-60">{{ eatenSaltRecommendation }}</div>
       </div>
     </div>
     <div
@@ -72,6 +118,19 @@ function toggleBadStats() {
     <div class="flex basis-[30vw] flex-col justify-start pt-8 pb-3 md:basis-[25vw]">
       <div class="text-lg leading-8 font-black select-none">KCAL</div>
       <div class="text-xl font-black">{{ totalKcal.toFixed(0) }}</div>
+      <div class="text-xs font-medium opacity-60">
+        €{{ totalCost.toFixed(2) }}
+        <span
+          :class="{
+            'text-[0.6rem] opacity-50': !fullyEnteredCosts,
+          }"
+          >({{
+            costPerMode === 'protein'
+              ? ((totalCost * 1000) / totalProtein).toFixed(0) + 'P'
+              : ((totalCost * 1000) / totalKcal).toFixed(0) + 'K'
+          }})</span
+        >
+      </div>
     </div>
   </div>
 </template>

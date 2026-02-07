@@ -17,6 +17,10 @@ const amountEaten = ref('')
 const kcalPer100g = ref('')
 const saturatedFatsPer100g = ref('')
 const sugarsPer100g = ref('')
+const fiberPer100g = ref('')
+const saltPer100g = ref('')
+const cost = ref('')
+const costAmount = ref('')
 const isMilkMode = ref(false)
 const showSuggestions = ref(false)
 const selectedSuggestionIndex = ref(-1)
@@ -107,7 +111,11 @@ function resetForm() {
   kcalPer100g.value = ''
   saturatedFatsPer100g.value = ''
   sugarsPer100g.value = ''
+  fiberPer100g.value = ''
+  saltPer100g.value = ''
   amountEaten.value = ''
+  cost.value = ''
+  costAmount.value = ''
   isMilkMode.value = false // Turn off milk mode after adding
   showSuggestions.value = false
   selectedSuggestionIndex.value = -1
@@ -177,6 +185,10 @@ function addFood() {
     kcalPer100g: kcalPer100g.value,
     saturatedFatsPer100g: saturatedFatsPer100g.value,
     sugarsPer100g: sugarsPer100g.value,
+    fiberPer100g: fiberPer100g.value,
+    saltPer100g: saltPer100g.value,
+    cost: cost.value,
+    costAmount: costAmount.value,
     isMilkMode: isMilkMode.value,
     date: currentDateString.value,
   })
@@ -206,6 +218,10 @@ function editFood() {
     isMilkMode: isMilkMode.value,
     saturatedFatsPer100g: saturatedFatsPer100g.value,
     sugarsPer100g: sugarsPer100g.value,
+    fiberPer100g: fiberPer100g.value,
+    saltPer100g: saltPer100g.value,
+    cost: cost.value,
+    costAmount: costAmount.value,
     date: oldDate,
     id: oldId,
   })
@@ -295,6 +311,10 @@ watch(editMode, (newVal) => {
     amountEaten.value = editingEntry.value.amountEaten.toString()
     saturatedFatsPer100g.value = editingEntry.value.saturatedFatsPer100g?.toString() || ''
     sugarsPer100g.value = editingEntry.value.sugarsPer100g?.toString() || ''
+    fiberPer100g.value = editingEntry.value.fiberPer100g?.toString() || ''
+    saltPer100g.value = editingEntry.value.saltPer100g?.toString() || ''
+    cost.value = editingEntry.value.cost?.toString() || ''
+    costAmount.value = editingEntry.value.costAmount?.toString() || ''
     isMilkMode.value = editingEntry.value.isMilkMode || false
   }
 })
@@ -341,6 +361,40 @@ defineExpose({
           </template>
         </Input>
       </div>
+      <Input
+        id="kcal"
+        class="flex-[0_0_4.5rem]"
+        :label="isMilkMode ? 'kcal/ml' : 'kcal/g'"
+        v-model="kcalPer100g"
+        placeholder="92kcal"
+        @keyup.enter="addFood"
+        @focus="$event.target.select()"
+      />
+      <Input
+        id="amount"
+        class="flex-[0_0_4.5rem]"
+        label="Total"
+        v-model="amountEaten"
+        placeholder="250g"
+        @keyup.enter="addFood"
+        @focus="$event.target.select()"
+      />
+      <Input
+        id="cost"
+        class="flex-[0_0_4rem]"
+        v-model="cost"
+        label="€"
+        :placeholder="isMilkMode ? '3.4' : '12.6'"
+        @focus="$event.target.select()"
+      />
+      <Input
+        id="cost_amount"
+        class="flex-[0_0_4rem]"
+        v-model="costAmount"
+        label="€amt"
+        :placeholder="isMilkMode ? '3.4' : '12.6'"
+        @focus="$event.target.select()"
+      />
       <button
         v-if="editMode !== 'group'"
         @mousedown="toggleMilkMode"
@@ -356,20 +410,12 @@ defineExpose({
       >
         <IconMilk
           class="h-6 w-6 transition-transform duration-300 ease-quick"
-          :class="{ 'rotate-[30deg]': isMilkMode }"
+          :class="{ 'rotate-30': isMilkMode }"
         />
       </button>
     </div>
 
     <div class="mb-2 flex items-center gap-1 md:mb-6" v-if="editMode !== 'group'">
-      <Input
-        id="protein"
-        v-model="proteinPer100g"
-        :label="isMilkMode ? 'Prot/ml' : 'Prot/g'"
-        :placeholder="isMilkMode ? '3.4' : '12.6'"
-        @keyup.enter="addFood"
-        @focus="$event.target.select()"
-      />
       <Input
         id="satfat"
         v-model="saturatedFatsPer100g"
@@ -387,18 +433,26 @@ defineExpose({
         @focus="$event.target.select()"
       />
       <Input
-        id="kcal"
-        :label="isMilkMode ? 'kcal/ml' : 'kcal/g'"
-        v-model="kcalPer100g"
-        placeholder="92kcal"
+        id="fiber"
+        v-model="fiberPer100g"
+        :label="isMilkMode ? 'Fiber/ml' : 'Fiber/g'"
+        :placeholder="isMilkMode ? '3.4' : '12.6'"
         @keyup.enter="addFood"
         @focus="$event.target.select()"
       />
       <Input
-        id="amount"
-        label="Total"
-        v-model="amountEaten"
-        placeholder="250g"
+        id="protein"
+        v-model="proteinPer100g"
+        :label="isMilkMode ? 'Prot/ml' : 'Prot/g'"
+        :placeholder="isMilkMode ? '3.4' : '12.6'"
+        @keyup.enter="addFood"
+        @focus="$event.target.select()"
+      />
+      <Input
+        id="salt"
+        v-model="saltPer100g"
+        :label="isMilkMode ? 'Salt/ml' : 'Salt/g'"
+        :placeholder="isMilkMode ? '3.4' : '12.6'"
         @keyup.enter="addFood"
         @focus="$event.target.select()"
       />
@@ -406,7 +460,7 @@ defineExpose({
     <div class="mt-2 flex items-center gap-2">
       <button
         @mousedown="handleSubmit"
-        class="h-11 flex-1 transform cursor-pointer py-2 text-lg font-black text-white uppercase transition-opacity focus:outline-none active:opacity-90"
+        class="h-12 flex-1 transform cursor-pointer py-2 text-lg font-black text-white uppercase transition-opacity focus:outline-none active:opacity-90"
         style="background: hsl(123, 39%, 57%); border-radius: 0.75rem"
       >
         {{ buttonText }}

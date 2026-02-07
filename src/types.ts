@@ -5,11 +5,15 @@ export type SavedFoodEntry = {
   kcalPer100g?: number
   saturatedFatsPer100g?: number
   sugarsPer100g?: number
+  fiberPer100g?: number
+  saltPer100g?: number
   date: string
   isMilkMode?: boolean
   isGrouped?: boolean
   isGroup?: boolean
   groupedItemIds?: string[]
+  cost?: number
+  costAmount?: number
 }
 
 export type EditMode = 'save' | 'edit' | 'group'
@@ -27,5 +31,7 @@ export type FoodSuggestion = {
 export const BAD_STAT = {
   SUGARS: 'sugars',
   SATURATED_FATS: 'saturatedFats',
+  SALT: 'salt',
+  FIBER: 'fiber',
 } as const
 export type BadStat = (typeof BAD_STAT)[keyof typeof BAD_STAT]
