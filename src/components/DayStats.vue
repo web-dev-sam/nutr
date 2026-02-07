@@ -22,7 +22,7 @@ const {
   costPerMode,
 } = useFoodEntries()
 const { formattedDate } = useDateNavigation()
-const shownBadStat = ref<BadStat>(BAD_STAT.SATURATED_FATS)
+const shownBadStat = ref<BadStat>(BAD_STAT.FIBER)
 
 const badStatColor = computed(() => {
   if (shownBadStat.value === BAD_STAT.SATURATED_FATS) {
