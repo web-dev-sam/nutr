@@ -240,6 +240,9 @@ function groupFood() {
   let totalKcal = 0
   let totalSaturatedFats = 0
   let totalSugars = 0
+  let totalFiber = 0
+  let totalSalt = 0
+  let totalCost = 0
   let totalAmount = 0
 
   const selectedEntriesArray = todaysEntries.value.filter(([id]) => selectedItems.value.has(id))
@@ -252,7 +255,14 @@ function groupFood() {
     totalKcal += ((entry.kcalPer100g ?? 0) * milkNormalizedAmountEaten) / 100
     totalSaturatedFats += ((entry.saturatedFatsPer100g ?? 0) * milkNormalizedAmountEaten) / 100
     totalSugars += ((entry.sugarsPer100g ?? 0) * milkNormalizedAmountEaten) / 100
+    totalFiber += ((entry.fiberPer100g ?? 0) * milkNormalizedAmountEaten) / 100
+    totalSalt += ((entry.saltPer100g ?? 0) * milkNormalizedAmountEaten) / 100
     totalAmount += entry.amountEaten
+
+    // Calculate cost contribution
+    if (entry.cost && entry.costAmount) {
+      totalCost += (entry.amountEaten * entry.cost) / entry.costAmount
+    }
   }
 
   // Create the new grouped entry with per100g values
@@ -263,11 +273,15 @@ function groupFood() {
     kcalPer100g: (totalKcal / totalAmount) * 100 || undefined,
     saturatedFatsPer100g: (totalSaturatedFats / totalAmount) * 100 || undefined,
     sugarsPer100g: (totalSugars / totalAmount) * 100 || undefined,
+    fiberPer100g: (totalFiber / totalAmount) * 100 || undefined,
+    saltPer100g: (totalSalt / totalAmount) * 100 || undefined,
     amountEaten: totalAmount,
     date: currentDateString.value,
     isMilkMode: false,
     isGroup: true,
     groupedItemIds: groupedIds,
+    cost: totalCost > 0 ? (totalCost / totalAmount) * 100 : undefined,
+    costAmount: totalCost > 0 ? 100 : undefined,
   }
 
   const id = Date.now().toString()
