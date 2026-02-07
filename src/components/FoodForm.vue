@@ -65,8 +65,12 @@ const foodSuggestions = computed<FoodSuggestion[]>(() => {
           kcalPer100g: entry.kcalPer100g,
           saturatedFatsPer100g: entry.saturatedFatsPer100g,
           sugarsPer100g: entry.sugarsPer100g,
+          fiberPer100g: entry.fiberPer100g,
+          saltPer100g: entry.saltPer100g,
           amount: entry.amountEaten,
           isMilkMode: entry.isMilkMode || false,
+          cost: entry.cost,
+          costAmount: entry.costAmount,
         })
       }
     }
@@ -94,8 +98,12 @@ const foodSuggestions = computed<FoodSuggestion[]>(() => {
         kcalPer100g: data.kcal,
         saturatedFatsPer100g: data.saturatedFatsPer100g,
         sugarsPer100g: data.sugarsPer100g,
+        fiberPer100g: data.fiberPer100g,
+        saltPer100g: data.saltPer100g,
         amount: data.mediumPieceGram,
         isMilkMode: false,
+        cost: data.cost,
+        costAmount: data.costAmount,
       }
     })
   return [...exactMatches, ...similarMatches, ...defaultMatches].slice(0, 5)
@@ -171,8 +179,12 @@ function selectSuggestion(suggestion: FoodSuggestion) {
   kcalPer100g.value = suggestion.kcalPer100g?.toString() || ''
   saturatedFatsPer100g.value = suggestion.saturatedFatsPer100g?.toString() || ''
   sugarsPer100g.value = suggestion.sugarsPer100g?.toString() || ''
+  fiberPer100g.value = suggestion.fiberPer100g?.toString() || ''
+  saltPer100g.value = suggestion.saltPer100g?.toString() || ''
   amountEaten.value = suggestion.amount.toString()
   isMilkMode.value = suggestion.isMilkMode // Auto-select the mode
+  cost.value = suggestion.cost?.toString() || ''
+  costAmount.value = suggestion.costAmount?.toString() || ''
   showSuggestions.value = false
   selectedSuggestionIndex.value = -1
 }

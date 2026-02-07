@@ -2,7 +2,7 @@
   <div class="relative">
     <div
       v-if="foodSuggestions && foodSuggestions.length > 0"
-      class="absolute right-0 bottom-full left-0 z-50 mb-2 overflow-hidden bg-white shadow-2xl shadow-black/20"
+      class="absolute right-0 bottom-full left-0 z-50 mb-2 overflow-hidden bg-white shadow-2xl shadow-black/20 w-[calc(100vw-2rem)] rounded-2xl"
     >
       <div
         v-for="(suggestion, index) in foodSuggestions"

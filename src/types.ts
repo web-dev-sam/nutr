@@ -26,6 +26,10 @@ export type FoodSuggestion = {
   saturatedFatsPer100g?: number
   sugarsPer100g?: number
   kcalPer100g?: number
+  fiberPer100g?: number
+  saltPer100g?: number
+  cost?: number
+  costAmount?: number
 }
 
 export const BAD_STAT = {
