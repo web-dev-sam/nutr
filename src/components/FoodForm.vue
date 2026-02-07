@@ -362,6 +362,7 @@ defineExpose({
         </Input>
       </div>
       <Input
+        v-if="editMode !== 'group'"
         id="kcal"
         class="flex-[0_0_4.5rem]"
         :label="isMilkMode ? 'kcal/ml' : 'kcal/g'"
@@ -371,6 +372,7 @@ defineExpose({
         @focus="$event.target.select()"
       />
       <Input
+        v-if="editMode !== 'group'"
         id="amount"
         class="flex-[0_0_4.5rem]"
         label="Total"
@@ -380,6 +382,7 @@ defineExpose({
         @focus="$event.target.select()"
       />
       <Input
+        v-if="editMode !== 'group'"
         id="cost"
         class="flex-[0_0_4rem]"
         v-model="cost"
@@ -388,6 +391,7 @@ defineExpose({
         @focus="$event.target.select()"
       />
       <Input
+        v-if="editMode !== 'group'"
         id="cost_amount"
         class="flex-[0_0_4rem]"
         v-model="costAmount"
