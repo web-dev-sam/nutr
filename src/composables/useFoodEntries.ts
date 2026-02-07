@@ -46,28 +46,28 @@ export function useFoodEntries() {
 
   const totalProtein = computed(() => {
     return selectedEntries.value.reduce(
-      (sum, [_id, entry]) => sum + getAmountEaten('protein', entry),
+      (sum, [_id, entry]) => sum + (entry.isGroup ? 0 : getAmountEaten('protein', entry)),
       0,
     )
   })
 
   const totalKcal = computed(() => {
     return selectedEntries.value.reduce(
-      (sum, [_id, entry]) => sum + getAmountEaten('kcal', entry),
+      (sum, [_id, entry]) => sum + (entry.isGroup ? 0 : getAmountEaten('kcal', entry)),
       0,
     )
   })
 
   const totalSaturatedFats = computed(() => {
     return selectedEntries.value.reduce(
-      (sum, [_id, entry]) => sum + getAmountEaten('saturatedFats', entry),
+      (sum, [_id, entry]) => sum + (entry.isGroup ? 0 : getAmountEaten('saturatedFats', entry)),
       0,
     )
   })
 
   const totalSugar = computed(() => {
     return selectedEntries.value.reduce(
-      (sum, [_id, entry]) => sum + getAmountEaten('sugars', entry),
+      (sum, [_id, entry]) => sum + (entry.isGroup ? 0 : getAmountEaten('sugars', entry)),
       0,
     )
   })
@@ -75,7 +75,7 @@ export function useFoodEntries() {
   const totalCost = computed(() => {
     return selectedEntries.value.reduce((sum, [_id, entry]) => {
       if (entry.cost && entry.costAmount) {
-        return sum + (entry.amountEaten * entry.cost) / entry.costAmount
+        return sum + (entry.isGroup ? 0 : (entry.amountEaten * entry.cost) / entry.costAmount)
       }
       return sum
     }, 0)
@@ -83,14 +83,14 @@ export function useFoodEntries() {
 
   const totalFiber = computed(() => {
     return selectedEntries.value.reduce(
-      (sum, [_id, entry]) => sum + ((entry.fiberPer100g ?? 0) * entry.amountEaten) / 100,
+      (sum, [_id, entry]) => sum + (entry.isGroup ? 0 : ((entry.fiberPer100g ?? 0) * entry.amountEaten) / 100),
       0,
     )
   })
 
   const totalSalt = computed(() => {
     return selectedEntries.value.reduce(
-      (sum, [_id, entry]) => sum + ((entry.saltPer100g ?? 0) * entry.amountEaten) / 100,
+      (sum, [_id, entry]) => sum + (entry.isGroup ? 0 : ((entry.saltPer100g ?? 0) * entry.amountEaten) / 100),
       0,
     )
   })

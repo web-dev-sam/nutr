@@ -5,6 +5,7 @@ import { computed, shallowRef, useTemplateRef } from 'vue'
 import type { SavedFoodEntry } from '../types'
 import { formatAmount, getAmountEaten } from '@/utils/food'
 import IconDelete02 from '~icons/hugeicons/delete-02'
+import IconGroup01 from '~icons/hugeicons/group-01'
 import IconEdit02 from '~icons/hugeicons/edit-02'
 import IconLinkBackward from '~icons/hugeicons/link-backward'
 import { useFoodEntries } from '@/composables/useFoodEntries'
@@ -154,13 +155,16 @@ function onEntryClick() {
             <div>
               <div>
                 <div class="text-left text-xl leading-5">
+                  <IconGroup01 v-if="entry.isGroup" class="inline-block mr-1" />
                   <span>{{ nameParts.before }}</span>
                   <span class="text-sm text-muted">{{ nameParts.after }}</span>
                 </div>
-                <div class="text-left text-sm">
-                  {{ eatenAmounts.kcal.toFixed(0) }}kcal ({{
-                    formatAmount(props.entry.amountEaten)
-                  }}g)
+                <div class="text-left text-sm text-muted">
+                  <span>
+                    {{ eatenAmounts.kcal.toFixed(0) }}kcal ({{
+                      formatAmount(props.entry.amountEaten)
+                    }}g)
+                  </span>
                 </div>
               </div>
             </div>
