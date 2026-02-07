@@ -24,7 +24,7 @@ export function createOrUpdateFoodEntry(data: {
 
   // Evaluate the amount eaten expression
   const evaluatedAmount = calcMathExpr(data.amountEaten.toString())
-  if (isNaN(evaluatedAmount) || evaluatedAmount <= 0) return null
+  if (isNaN(evaluatedAmount)) return null
 
   const entry: SavedFoodEntry = {
     name: data.name || 'Unnamed',
