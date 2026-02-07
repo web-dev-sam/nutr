@@ -11,7 +11,7 @@ const {
   totalKcal,
   selectedItems,
   eatenSugarRecommendation,
-  eatenSaturatedFatRecommendation
+  eatenSaturatedFatRecommendation,
 } = useFoodEntries()
 const { formattedDate } = useDateNavigation()
 const shownBadStat = ref<BadStat>(BAD_STAT.SATURATED_FATS)
@@ -21,14 +21,14 @@ const badStatColor = computed(() => {
     return eatenSaturatedFatRecommendation.value === 'Moderate'
       ? 'bg-yellow-600'
       : eatenSaturatedFatRecommendation.value === 'High'
-       ? 'bg-red-600'
-       : ''
+        ? 'bg-red-600'
+        : ''
   } else {
     return eatenSugarRecommendation.value === 'Moderate'
       ? 'bg-yellow-600'
       : eatenSugarRecommendation.value === 'High'
-       ? 'bg-red-600'
-       : ''
+        ? 'bg-red-600'
+        : ''
   }
 })
 
@@ -48,16 +48,16 @@ function toggleBadStats() {
     </div>
     <div
       @mousedown="toggleBadStats"
-      class="flex basis-[30vw] cursor-default flex-col justify-start pt-8 pb-3 md:basis-[25vw] rounded-bl-4xl"
+      class="flex basis-[30vw] cursor-default flex-col justify-start rounded-bl-4xl pt-8 pb-3 md:basis-[25vw]"
       :class="badStatColor"
     >
       <div v-if="shownBadStat === 'saturatedFats'">
-        <div class="text-lg font-black whitespace-nowrap select-none leading-8">SFAT</div>
+        <div class="text-lg leading-8 font-black whitespace-nowrap select-none">SFAT</div>
         <div class="text-xl font-black">{{ totalSaturatedFats.toFixed(1) }}</div>
         <div class="text-xs font-medium opacity-60">{{ eatenSaturatedFatRecommendation }}</div>
       </div>
       <div v-else>
-        <div class="text-lg font-black select-none leading-8">SUGAR</div>
+        <div class="text-lg leading-8 font-black select-none">SUGAR</div>
         <div class="text-xl font-black">{{ totalSugar.toFixed(1) }}</div>
         <div class="text-xs font-medium opacity-60">{{ eatenSugarRecommendation }}</div>
       </div>
@@ -66,11 +66,11 @@ function toggleBadStats() {
       @mousedown="selectedItems.clear()"
       class="flex basis-[35vw] flex-col justify-start pt-8 pb-3 md:basis-[25vw]"
     >
-      <div class="text-2xl font-black select-none leading-8">PROTEIN</div>
+      <div class="text-2xl leading-8 font-black select-none">PROTEIN</div>
       <div class="text-4xl font-black">{{ totalProtein.toFixed(1) }}</div>
     </div>
     <div class="flex basis-[30vw] flex-col justify-start pt-8 pb-3 md:basis-[25vw]">
-      <div class="text-lg font-black select-none leading-8">KCAL</div>
+      <div class="text-lg leading-8 font-black select-none">KCAL</div>
       <div class="text-xl font-black">{{ totalKcal.toFixed(0) }}</div>
     </div>
   </div>

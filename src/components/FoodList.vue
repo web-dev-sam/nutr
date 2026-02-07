@@ -8,7 +8,6 @@ function editEntry(id: string) {
   editingEntryId.value = id
   editMode.value = 'edit'
 }
-
 </script>
 
 <template>

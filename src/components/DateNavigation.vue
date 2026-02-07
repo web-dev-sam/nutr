@@ -11,21 +11,21 @@ const { formattedDate, previousDay, nextDay, goToToday } = useDateNavigation()
     <button
       @mousedown="previousDay"
       class="flex flex-1 items-center justify-center transition-opacity active:opacity-80"
-      style="background: transparent; color: #333;"
+      style="background: transparent; color: #333"
     >
       <IconArrowLeft class="h-6 w-6" />
     </button>
     <button
       @click="goToToday"
       class="flex flex-1 items-center justify-center text-lg transition-opacity active:opacity-80"
-      style="background: transparent; color: #333;"
+      style="background: transparent; color: #333"
     >
       {{ formattedDate }}
     </button>
     <button
       @mousedown="nextDay"
       class="flex flex-1 items-center justify-center transition-opacity active:opacity-80"
-      style="background: transparent; color: #333;"
+      style="background: transparent; color: #333"
     >
       <IconArrowRight class="h-6 w-6" />
     </button>

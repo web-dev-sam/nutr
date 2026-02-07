@@ -345,7 +345,7 @@ defineExpose({
         v-if="editMode !== 'group'"
         @mousedown="toggleMilkMode"
         :class="[
-          'flex h-12 flex-[0_0_3rem] cursor-pointer items-center justify-center focus:outline-none transition-opacity',
+          'flex h-12 flex-[0_0_3rem] cursor-pointer items-center justify-center transition-opacity focus:outline-none',
         ]"
         :style="{
           background: isMilkMode ? 'hsl(123, 39%, 64%)' : 'transparent',
@@ -403,11 +403,11 @@ defineExpose({
         @focus="$event.target.select()"
       />
     </div>
-    <div class="flex items-center gap-2 mt-2">
+    <div class="mt-2 flex items-center gap-2">
       <button
         @mousedown="handleSubmit"
-        class="h-11 flex-1 transform cursor-pointer py-2 text-white uppercase text-lg font-black focus:outline-none transition-opacity active:opacity-90"
-        style="background: hsl(123, 39%, 57%); border-radius: 0.75rem;"
+        class="h-11 flex-1 transform cursor-pointer py-2 text-lg font-black text-white uppercase transition-opacity focus:outline-none active:opacity-90"
+        style="background: hsl(123, 39%, 57%); border-radius: 0.75rem"
       >
         {{ buttonText }}
       </button>

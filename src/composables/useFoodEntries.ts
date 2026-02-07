@@ -2,7 +2,11 @@ import { computed, ref, watch } from 'vue'
 import type { SavedFoodEntry, EditMode } from '../types'
 import { useDateNavigation } from './useDateNavigation'
 import { useLocalStorage } from '@vueuse/core'
-import { calculateSaturatedFatPercentage, calculateSugarPercentage, getAmountEaten } from '@/utils/food'
+import {
+  calculateSaturatedFatPercentage,
+  calculateSugarPercentage,
+  getAmountEaten,
+} from '@/utils/food'
 
 const foodEntries = useLocalStorage(
   'nutr-foods',

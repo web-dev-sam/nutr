@@ -141,26 +141,34 @@ function onEntryClick() {
                   <span class="text-sm text-muted">{{ nameParts.after }}</span>
                 </div>
                 <div class="text-left text-sm">
-                  {{ eatenAmounts.kcal.toFixed(0) }}kcal ({{ formatAmount(props.entry.amountEaten) }}g)
+                  {{ eatenAmounts.kcal.toFixed(0) }}kcal ({{
+                    formatAmount(props.entry.amountEaten)
+                  }}g)
                 </div>
               </div>
             </div>
             <div class="flex items-center gap-3 text-right">
               <span>
                 <div>
-                  <div class="text-sm leading-5 uppercase tracking-tight font-bold text-muted">Sat</div>
+                  <div class="text-sm leading-5 font-bold tracking-tight text-muted uppercase">
+                    Sat
+                  </div>
                   <div class="leading-4">{{ formatAmount(eatenAmounts.saturatedFats) }}</div>
                 </div>
               </span>
               <span>
                 <div>
-                  <div class="text-sm leading-5 uppercase tracking-tight font-bold text-muted">Sug</div>
+                  <div class="text-sm leading-5 font-bold tracking-tight text-muted uppercase">
+                    Sug
+                  </div>
                   <div class="leading-4">{{ formatAmount(eatenAmounts.sugars) }}</div>
                 </div>
               </span>
               <span>
                 <div>
-                  <div class="text-sm leading-5 uppercase tracking-tight font-bold text-muted">Pro</div>
+                  <div class="text-sm leading-5 font-bold tracking-tight text-muted uppercase">
+                    Pro
+                  </div>
                   <div class="leading-4">{{ formatAmount(eatenAmounts.protein) }}</div>
                 </div>
               </span>
