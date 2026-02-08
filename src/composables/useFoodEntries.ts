@@ -1,5 +1,6 @@
 import { computed, ref, watch } from 'vue'
-import type { SavedFoodEntry, EditMode } from '../types'
+import type { SavedFoodEntry, EditMode, BadStat } from '../types'
+import { BAD_STAT } from '../types'
 import { useDateNavigation } from './useDateNavigation'
 import { useLocalStorage } from '@vueuse/core'
 import {
@@ -20,9 +21,12 @@ const editMode = ref<EditMode>('save')
 const editingEntryId = ref<string | null>(null)
 const selectedItems = ref(new Set<string>())
 const displayMode = ref<'good' | 'bad' | 'cost'>('good')
+const shownBadStat = ref<BadStat>(BAD_STAT.FIBER)
 const costPerMode = ref<'protein' | 'kcal'>('protein')
 
-// Rotate cost per mode every second
+// Profile data
+const savedProfile = useLocalStorage('nutr-profile', { weight: '70', height: '170', gender: 0.5, age: '30', activity: 0.5, goal: 0.5 })
+
 setInterval(() => {
   costPerMode.value = costPerMode.value === 'protein' ? 'kcal' : 'protein'
 }, 3000)
@@ -97,6 +101,30 @@ export function useFoodEntries() {
 
   const fullyEnteredCosts = computed(() => {
     return selectedEntries.value.every(([_, e]) => e.cost && e.costAmount)
+  })
+
+  // Profile calculations
+  const bmr = computed(() => {
+    const weight = parseFloat(savedProfile.value.weight) || 0
+    const height = parseFloat(savedProfile.value.height) || 0
+    const age = parseFloat(savedProfile.value.age) || 0
+    const base = 10 * weight + 6.25 * height - 5 * age
+    const adjustment = -161 + savedProfile.value.gender * 166 // Linear from -161 (F) to 5 (M)
+    return base + adjustment
+  })
+
+  const pal = computed(() => 1.2 + savedProfile.value.activity * 0.7) // 1.2 to 1.9
+
+  const tdee = computed(() => bmr.value * pal.value)
+
+  const proteinGoal = computed(() => {
+    const weight = parseFloat(savedProfile.value.weight) || 0
+    const age = parseFloat(savedProfile.value.age) || 0
+    // Base: 1.0-1.4 for cardio, 1.6-2.4 for bulking
+    const base = 1.0 + savedProfile.value.goal * 0.6 + savedProfile.value.activity * (0.4 + savedProfile.value.goal * 0.4)
+    let adjustedBase = base
+    if (age > 65) adjustedBase += 0.2
+    return adjustedBase * weight
   })
 
   const eatenSugarRecommendation = computed(() => {
@@ -185,15 +213,18 @@ export function useFoodEntries() {
     }
   }
 
-  function toggleDisplayMode() {
+  const toggleDisplayMode = () => {
     if (displayMode.value === 'good') {
       displayMode.value = 'bad'
+      shownBadStat.value = BAD_STAT.SATURATED_FATS
     } else if (displayMode.value === 'bad') {
       displayMode.value = 'cost'
     } else {
       displayMode.value = 'good'
     }
   }
+
+
 
   // Watch for selection changes to update editMode
   watch(
@@ -229,8 +260,14 @@ export function useFoodEntries() {
     eatenSaltRecommendation,
     selectedItems,
     displayMode,
+    shownBadStat,
     fullyEnteredCosts,
     toggleDisplayMode,
     costPerMode,
+    savedProfile,
+    bmr,
+    pal,
+    tdee,
+    proteinGoal,
   }
 }

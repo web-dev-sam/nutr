@@ -1,13 +1,20 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import IconMilk from '~icons/hugeicons/milk-bottle'
+import IconGenderFemale from '~icons/hugeicons/female-symbol'
+import IconGenderMale from '~icons/hugeicons/male-symbol'
+import IconSleeping from '~icons/hugeicons/sleeping'
+import IconRunning from '~icons/hugeicons/workout-run'
+import IconWeightScale from '~icons/hugeicons/cardiogram-02'
+import IconDumbbell from '~icons/hugeicons/body-part-muscle'
 import { useDateNavigation } from '@/composables/useDateNavigation'
 import { createOrUpdateFoodEntry, DEFAULT_FOODS } from '@/utils/food'
 import { useFoodEntries } from '@/composables/useFoodEntries'
 import type { FoodSuggestion, SavedFoodEntry } from '@/types'
 import Input from './base/Input.vue'
+import Slider from './base/Slider.vue'
 
-const { foodEntries, addEntry, editMode, editingEntry, selectedItems, todaysEntries } =
+const { foodEntries, addEntry, editMode, editingEntry, selectedItems, todaysEntries, savedProfile, tdee, proteinGoal } =
   useFoodEntries()
 const { currentDateString } = useDateNavigation()
 
@@ -30,6 +37,7 @@ watch(currentDateString, () => {
   if (editMode.value === 'edit' || editMode.value === 'group') {
     resetForm()
     editMode.value = 'save'
+    console.log(6)
   }
 })
 
@@ -37,6 +45,7 @@ watch(currentDateString, () => {
 watch(editingEntry, (newVal) => {
   if (!newVal && editMode.value === 'edit') {
     resetForm()
+    console.log(1)
     editMode.value = 'save'
   }
 })
@@ -241,6 +250,7 @@ function editFood() {
     addEntry(result.id, result.entry)
     resetForm()
     editMode.value = 'save'
+    console.log(5)
   }
 }
 
@@ -311,11 +321,13 @@ function groupFood() {
   selectedItems.value.clear()
   resetForm()
   editMode.value = 'save'
+    console.log(4)
 }
 
 const buttonText = computed(() => {
   if (editMode.value === 'edit') return 'Edit'
   if (editMode.value === 'group') return 'Group'
+  if (editMode.value === 'profile') return 'Save Profile'
   return 'Add'
 })
 
@@ -324,6 +336,8 @@ const handleSubmit = () => {
     editFood()
   } else if (editMode.value === 'group') {
     groupFood()
+  } else if (editMode.value === 'profile') {
+    editMode.value = 'save'
   } else {
     addFood()
   }
@@ -353,6 +367,7 @@ defineExpose({
   clearForm: () => {
     resetForm()
     if (editMode.value !== 'save') {
+    console.log(2)
       editMode.value = 'save'
     }
   },
@@ -365,7 +380,7 @@ defineExpose({
 
 <template>
   <div class="food-form-container">
-    <div class="flex">
+    <div v-if="editMode !== 'profile'" class="flex">
       <div class="flex-1">
         <Input
           id="suggestion"
@@ -445,7 +460,7 @@ defineExpose({
       </button>
     </div>
 
-    <div class="mb-2 flex items-center gap-1 md:mb-6" v-if="editMode !== 'group'">
+    <div class="mb-2 flex items-center gap-1 md:mb-6" v-if="editMode === 'save' || editMode === 'edit'">
       <Input
         id="satfat"
         v-model="saturatedFatsPer100g"
@@ -486,6 +501,83 @@ defineExpose({
         @keyup.enter="addFood"
         @focus="$event.target.select()"
       />
+    </div>
+    <div v-else-if="editMode === 'profile'" class="flex flex-col gap-4">
+      <div class="flex gap-4">
+        <Input
+          id="weight"
+          v-model="savedProfile.weight"
+          label="Weight (kg)"
+          placeholder="70"
+          type="number"
+        />
+        <Input
+          id="height"
+          v-model="savedProfile.height"
+          label="Height (cm)"
+          placeholder="170"
+          type="number"
+        />
+        <Input
+          id="age"
+          v-model="savedProfile.age"
+          label="Age"
+          placeholder="30"
+          type="number"
+        />
+      </div>
+      <Slider
+        v-model="savedProfile.gender"
+        :min="0"
+        :max="1"
+        :step="0.01"
+        left-label="female"
+        right-label="male"
+        :show-value="false"
+      >
+        <template #left-icon>
+          <IconGenderFemale class="text-lg" />
+        </template>
+        <template #right-icon>
+          <IconGenderMale class="text-lg" />
+        </template>
+      </Slider>
+      <Slider
+        v-model="savedProfile.activity"
+        :min="0"
+        :max="1"
+        :step="0.01"
+        left-label="sedentary"
+        right-label="active"
+        :show-value="false"
+      >
+        <template #left-icon>
+          <IconSleeping class="text-lg" />
+        </template>
+        <template #right-icon>
+          <IconRunning class="text-lg" />
+        </template>
+      </Slider>
+      <Slider
+        v-model="savedProfile.goal"
+        :min="0"
+        :max="1"
+        :step="0.01"
+        left-label="cardio"
+        right-label="muscle"
+        :show-value="false"
+      >
+        <template #left-icon>
+          <IconWeightScale class="text-lg" />
+        </template>
+        <template #right-icon>
+          <IconDumbbell class="text-lg" />
+        </template>
+      </Slider>
+      <div class="text-center">
+        <p>TDEE: {{ tdee.toFixed(0) }} kcal/day</p>
+        <p>Protein Goal: {{ proteinGoal.toFixed(1) }} g/day</p>
+      </div>
     </div>
     <div class="mt-2 flex items-center gap-2">
       <button

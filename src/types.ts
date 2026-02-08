@@ -16,7 +16,7 @@ export type SavedFoodEntry = {
   costAmount?: number
 }
 
-export type EditMode = 'save' | 'edit' | 'group'
+export type EditMode = 'save' | 'edit' | 'group' | 'profile'
 
 export type FoodSuggestion = {
   name: string

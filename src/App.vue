@@ -25,7 +25,8 @@ function handleTap(event: MouseEvent) {
     target.closest('button') ||
     target.closest('input') ||
     target.closest('.food-form-container') ||
-    target.closest('[data-food-item]')
+    target.closest('[data-food-item]') ||
+    target.closest('[clickable]')
 
   // Clear form if clicking outside interactive elements
   if (!isInteractive && foodFormRef.value) {

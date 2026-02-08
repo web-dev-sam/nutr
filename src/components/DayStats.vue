@@ -18,11 +18,14 @@ const {
   eatenFiberRecommendation,
   eatenSaltRecommendation,
   displayMode,
+  shownBadStat,
   fullyEnteredCosts,
   costPerMode,
+  editMode,
+  proteinGoal,
+  tdee,
 } = useFoodEntries()
 const { formattedDate } = useDateNavigation()
-const shownBadStat = ref<BadStat>(BAD_STAT.FIBER)
 
 const badStatColor = computed(() => {
   if (shownBadStat.value === BAD_STAT.SATURATED_FATS) {
@@ -72,6 +75,14 @@ function toggleBadStats() {
     displayMode.value = 'bad'
   }
 }
+
+function toggleProfileMode() {
+  if (editMode.value === 'profile') {
+    editMode.value = 'save'
+  } else {
+    editMode.value = 'profile'
+  }
+}
 </script>
 
 <template>
@@ -109,27 +120,33 @@ function toggleBadStats() {
       </div>
     </div>
     <div
-      @mousedown="selectedItems.clear()"
+      @mousedown="toggleProfileMode"
       class="flex basis-[35vw] flex-col justify-start pt-8 pb-3 md:basis-[25vw]"
+      clickable
     >
       <div class="text-2xl leading-8 font-black select-none">PROTEIN</div>
       <div class="text-4xl font-black">{{ totalProtein.toFixed(1) }}</div>
+      <div class="text-xs font-medium opacity-60">of {{ proteinGoal.toFixed(1) }}g</div>
     </div>
     <div class="flex basis-[30vw] flex-col justify-start pt-8 pb-3 md:basis-[25vw]">
       <div class="text-lg leading-8 font-black select-none">KCAL</div>
       <div class="text-xl font-black">{{ totalKcal.toFixed(0) }}</div>
-      <div class="text-xs font-medium opacity-60">
+      <div class="text-xs font-medium opacity-60" v-if="displayMode === 'cost'">
         €{{ totalCost.toFixed(2) }}
         <span
+          v-if="totalProtein !== 0 && totalKcal !== 0"
           :class="{
             'text-[0.6rem] opacity-50': !fullyEnteredCosts,
           }"
           >({{
             costPerMode === 'protein'
-              ? ((totalCost * 1000) / totalProtein).toFixed(0) + 'P'
-              : ((totalCost * 1000) / totalKcal).toFixed(0) + 'K'
+              ? totalProtein === 0 ? '-' : ((totalCost * 1000) / totalProtein).toFixed(0) + 'P'
+              : totalKcal === 0 ? '-' : ((totalCost * 1000) / totalKcal).toFixed(0) + 'K'
           }})</span
         >
+      </div>
+      <div class="text-xs font-medium opacity-60" v-else>
+        of {{ tdee.toFixed(0) }}kcal
       </div>
     </div>
   </div>

@@ -17,7 +17,7 @@
     <label
       v-if="label"
       :for="id"
-      class="pointer-events-none absolute top-1 left-1/2 -translate-x-1/2 text-sm font-medium tracking-wide uppercase transition-all duration-300"
+      class="pointer-events-none absolute top-1 left-1/2 -translate-x-1/2 text-sm font-medium tracking-wide uppercase transition-all duration-300 text-nowrap"
       style="color: rgba(0, 0, 0, 0.5)"
     >
       {{ label }}

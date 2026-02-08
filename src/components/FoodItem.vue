@@ -168,7 +168,7 @@ function onEntryClick() {
                 </div>
               </div>
             </div>
-            <div class="flex items-center gap-3 text-right" @click="toggleDisplayMode">
+            <div class="flex items-center gap-3 text-right" @click.stop="toggleDisplayMode">
               <span v-if="displayMode === 'good'">
                 <div>
                   <div class="text-sm leading-5 font-bold tracking-tight text-muted uppercase">
