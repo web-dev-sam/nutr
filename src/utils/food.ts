@@ -135,7 +135,7 @@ export const DEFAULT_FOODS = {
     sugarsPer100g: 3,
     kcal: 96,
     fiberPer100g: 3.3,
-    saltPer100g: 0.00,
+    saltPer100g: 0.0,
     cost: 0.8,
     costAmount: 100,
     mediumPieceGram: 100,

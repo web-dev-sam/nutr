@@ -25,7 +25,14 @@ const shownBadStat = ref<BadStat>(BAD_STAT.FIBER)
 const costPerMode = ref<'protein' | 'kcal'>('protein')
 
 // Profile data
-const savedProfile = useLocalStorage('nutr-profile', { weight: '70', height: '170', gender: 0.5, age: '30', activity: 0.5, goal: 0.5 })
+const savedProfile = useLocalStorage('nutr-profile', {
+  weight: '70',
+  height: '170',
+  gender: 0.5,
+  age: '30',
+  activity: 0.5,
+  goal: 0.5,
+})
 
 setInterval(() => {
   costPerMode.value = costPerMode.value === 'protein' ? 'kcal' : 'protein'
@@ -87,14 +94,16 @@ export function useFoodEntries() {
 
   const totalFiber = computed(() => {
     return selectedEntries.value.reduce(
-      (sum, [_id, entry]) => sum + (entry.isGroup ? 0 : ((entry.fiberPer100g ?? 0) * entry.amountEaten) / 100),
+      (sum, [_id, entry]) =>
+        sum + (entry.isGroup ? 0 : ((entry.fiberPer100g ?? 0) * entry.amountEaten) / 100),
       0,
     )
   })
 
   const totalSalt = computed(() => {
     return selectedEntries.value.reduce(
-      (sum, [_id, entry]) => sum + (entry.isGroup ? 0 : ((entry.saltPer100g ?? 0) * entry.amountEaten) / 100),
+      (sum, [_id, entry]) =>
+        sum + (entry.isGroup ? 0 : ((entry.saltPer100g ?? 0) * entry.amountEaten) / 100),
       0,
     )
   })
@@ -121,7 +130,10 @@ export function useFoodEntries() {
     const weight = parseFloat(savedProfile.value.weight) || 0
     const age = parseFloat(savedProfile.value.age) || 0
     // Base: 1.0-1.4 for cardio, 1.6-2.4 for bulking
-    const base = 1.0 + savedProfile.value.goal * 0.6 + savedProfile.value.activity * (0.4 + savedProfile.value.goal * 0.4)
+    const base =
+      1.0 +
+      savedProfile.value.goal * 0.6 +
+      savedProfile.value.activity * (0.4 + savedProfile.value.goal * 0.4)
     let adjustedBase = base
     if (age > 65) adjustedBase += 0.2
     return adjustedBase * weight
@@ -159,6 +171,59 @@ export function useFoodEntries() {
     if (score <= 100) return 'Good'
     if (score <= 150) return 'Moderate'
     return 'High'
+  })
+
+  // Remaining/excess amounts for each stat
+  const sugarRemaining = computed(() => {
+    if (eatenSugarRecommendation.value === 'Very Good') return null
+
+    if (eatenSugarRecommendation.value === 'Good') {
+      // Show how much to reach Very Good (5% of kcal)
+      const veryGoodThreshold = (totalKcal.value * 0.05) / 4
+      return veryGoodThreshold - totalSugar.value
+    }
+
+    // Show how much to reach Good (10% of kcal)
+    const goodThreshold = (totalKcal.value * 0.1) / 4
+    return goodThreshold - totalSugar.value
+  })
+
+  const saturatedFatRemaining = computed(() => {
+    if (eatenSaturatedFatRecommendation.value === 'Very Good') return null
+
+    if (eatenSaturatedFatRecommendation.value === 'Good') {
+      // Show how much to reach Very Good (7% of kcal)
+      const veryGoodThreshold = (totalKcal.value * 0.07) / 9
+      return veryGoodThreshold - totalSaturatedFats.value
+    }
+
+    // Show how much to reach Good (10% of kcal)
+    const goodThreshold = (totalKcal.value * 0.1) / 9
+    return goodThreshold - totalSaturatedFats.value
+  })
+
+  const saltRemaining = computed(() => {
+    if (eatenSaltRecommendation.value === 'Very Good') return null
+
+    if (eatenSaltRecommendation.value === 'Good') {
+      // Show how much to reach Very Good (3.75g = 75% of 5g)
+      return 3.75 - totalSalt.value
+    }
+
+    // Show how much to reach Good (5g)
+    return 5 - totalSalt.value
+  })
+
+  const fiberRemaining = computed(() => {
+    if (eatenFiberRecommendation.value === 'Very Good') return null
+
+    if (eatenFiberRecommendation.value === 'Good') {
+      // Show how much to reach Very Good (25g)
+      return 25 - totalFiber.value
+    }
+
+    // Show how much to reach Good (18.75g = 75% of 25g)
+    return 18.75 - totalFiber.value
   })
 
   const editingEntry = computed(() => {
@@ -224,8 +289,6 @@ export function useFoodEntries() {
     }
   }
 
-
-
   // Watch for selection changes to update editMode
   watch(
     () => selectedItems.value.size,
@@ -258,6 +321,10 @@ export function useFoodEntries() {
     eatenSaturatedFatRecommendation,
     eatenFiberRecommendation,
     eatenSaltRecommendation,
+    sugarRemaining,
+    saturatedFatRemaining,
+    saltRemaining,
+    fiberRemaining,
     selectedItems,
     displayMode,
     shownBadStat,
