@@ -8,14 +8,24 @@ import IconRunning from '~icons/hugeicons/workout-run'
 import IconWeightScale from '~icons/hugeicons/cardiogram-02'
 import IconDumbbell from '~icons/hugeicons/body-part-muscle'
 import { useDateNavigation } from '@/composables/useDateNavigation'
-import { createOrUpdateFoodEntry, DEFAULT_FOODS } from '@/utils/food'
+import { createOrUpdateFoodEntry } from '@/utils/food'
 import { useFoodEntries } from '@/composables/useFoodEntries'
 import type { FoodSuggestion, SavedFoodEntry } from '@/types'
 import Input from './base/Input.vue'
 import Slider from './base/Slider.vue'
+import { FOODS } from '@/utils/fooditems'
 
-const { foodEntries, addEntry, editMode, editingEntry, selectedItems, todaysEntries, savedProfile, tdee, proteinGoal } =
-  useFoodEntries()
+const {
+  foodEntries,
+  addEntry,
+  editMode,
+  editingEntry,
+  selectedItems,
+  todaysEntries,
+  savedProfile,
+  tdee,
+  proteinGoal,
+} = useFoodEntries()
 const { currentDateString } = useDateNavigation()
 
 const foodName = ref('')
@@ -91,7 +101,7 @@ const foodSuggestions = computed<FoodSuggestion[]>(() => {
   const similarMatches = foods.filter(
     (food) => food.name.toLowerCase().includes(query) && !food.name.toLowerCase().startsWith(query),
   )
-  const defaultMatches = Object.entries(DEFAULT_FOODS)
+  const defaultMatches = Object.entries(FOODS)
     .filter(([name]) => {
       const lowerName = name.toLowerCase()
       return (
@@ -103,16 +113,16 @@ const foodSuggestions = computed<FoodSuggestion[]>(() => {
     .map(([name, data]) => {
       return {
         name,
-        proteinPer100g: data.proteinPer100g,
+        proteinPer100g: data.prot,
         kcalPer100g: data.kcal,
-        saturatedFatsPer100g: data.saturatedFatsPer100g,
-        sugarsPer100g: data.sugarsPer100g,
-        fiberPer100g: data.fiberPer100g,
-        saltPer100g: data.saltPer100g,
-        amount: data.mediumPieceGram,
+        saturatedFatsPer100g: data.sFat,
+        sugarsPer100g: data.sugar,
+        fiberPer100g: data.fiber,
+        saltPer100g: 67,
+        amount: 100,
         isMilkMode: false,
-        cost: data.cost,
-        costAmount: data.costAmount,
+        cost: 0,
+        costAmount: 0,
       }
     })
   return [...exactMatches, ...similarMatches, ...defaultMatches].slice(0, 5)
@@ -321,7 +331,7 @@ function groupFood() {
   selectedItems.value.clear()
   resetForm()
   editMode.value = 'save'
-    console.log(4)
+  console.log(4)
 }
 
 const buttonText = computed(() => {
@@ -367,7 +377,7 @@ defineExpose({
   clearForm: () => {
     resetForm()
     if (editMode.value !== 'save') {
-    console.log(2)
+      console.log(2)
       editMode.value = 'save'
     }
   },
@@ -460,7 +470,10 @@ defineExpose({
       </button>
     </div>
 
-    <div class="mb-2 flex items-center gap-1 md:mb-6" v-if="editMode === 'save' || editMode === 'edit'">
+    <div
+      class="mb-2 flex items-center gap-1 md:mb-6"
+      v-if="editMode === 'save' || editMode === 'edit'"
+    >
       <Input
         id="satfat"
         v-model="saturatedFatsPer100g"
@@ -518,13 +531,7 @@ defineExpose({
           placeholder="170"
           type="number"
         />
-        <Input
-          id="age"
-          v-model="savedProfile.age"
-          label="Age"
-          placeholder="30"
-          type="number"
-        />
+        <Input id="age" v-model="savedProfile.age" label="Age" placeholder="30" type="number" />
       </div>
       <Slider
         v-model="savedProfile.gender"

@@ -1,6 +1,6 @@
 <template>
   <div class="relative">
-    <div v-if="leftLabel || rightLabel" class="flex justify-between mb-2 uppercase">
+    <div v-if="leftLabel || rightLabel" class="mb-2 flex justify-between uppercase">
       <span v-if="leftLabel" class="text-sm font-medium text-gray-600">{{ leftLabel }}</span>
       <span v-if="rightLabel" class="text-sm font-medium text-gray-600">{{ rightLabel }}</span>
     </div>
@@ -17,7 +17,7 @@
       />
       <slot name="right-icon"></slot>
     </div>
-    <div v-if="showValue" class="text-center text-sm mt-1">{{ modelValue }}</div>
+    <div v-if="showValue" class="mt-1 text-center text-sm">{{ modelValue }}</div>
   </div>
 </template>
 
@@ -42,6 +42,6 @@ const emit = defineEmits<{
 // For internal binding
 const internalValue = computed({
   get: () => modelValue.value,
-  set: (val) => emit('update:modelValue', val)
+  set: (val) => emit('update:modelValue', val),
 })
 </script>

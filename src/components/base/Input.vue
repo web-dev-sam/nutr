@@ -2,7 +2,7 @@
   <div class="relative">
     <div
       v-if="foodSuggestions && foodSuggestions.length > 0"
-      class="absolute right-0 bottom-full left-0 z-50 mb-2 overflow-hidden bg-white shadow-2xl shadow-black/20 w-[calc(100vw-2rem)] rounded-2xl"
+      class="absolute right-0 bottom-full left-0 z-50 mb-2 w-[calc(100vw-2rem)] overflow-hidden rounded-2xl bg-white shadow-2xl shadow-black/20"
     >
       <div
         v-for="(suggestion, index) in foodSuggestions"
@@ -17,7 +17,7 @@
     <label
       v-if="label"
       :for="id"
-      class="pointer-events-none absolute top-1 left-1/2 -translate-x-1/2 text-sm font-medium tracking-wide uppercase transition-all duration-300 text-nowrap"
+      class="pointer-events-none absolute top-1 left-1/2 -translate-x-1/2 text-sm font-medium tracking-wide text-nowrap uppercase transition-all duration-300"
       style="color: rgba(0, 0, 0, 0.5)"
     >
       {{ label }}

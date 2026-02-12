@@ -155,7 +155,7 @@ function onEntryClick() {
             <div>
               <div>
                 <div class="text-left text-xl leading-5">
-                  <IconGroup01 v-if="entry.isGroup" class="inline-block mr-1" />
+                  <IconGroup01 v-if="entry.isGroup" class="mr-1 inline-block" />
                   <span>{{ nameParts.before }}</span>
                   <span class="text-sm text-muted">{{ nameParts.after }}</span>
                 </div>
