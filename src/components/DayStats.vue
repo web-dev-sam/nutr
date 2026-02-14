@@ -24,7 +24,6 @@ const {
   displayMode,
   shownBadStat,
   fullyEnteredCosts,
-  costPerMode,
   editMode,
   proteinGoal,
   tdee,
@@ -259,21 +258,6 @@ function toggleProfileMode() {
       <div class="text-xl font-black">{{ totalKcal.toFixed(0) }}</div>
       <div class="text-xs font-medium opacity-60" v-if="displayMode === 'cost'">
         €{{ totalCost.toFixed(2) }}
-        <span
-          v-if="totalProtein !== 0 && totalKcal !== 0"
-          :class="{
-            'text-[0.6rem] opacity-50': !fullyEnteredCosts,
-          }"
-          >({{
-            costPerMode === 'protein'
-              ? totalProtein === 0
-                ? '-'
-                : ((totalCost * 1000) / totalProtein).toFixed(0) + 'P'
-              : totalKcal === 0
-                ? '-'
-                : ((totalCost * 1000) / totalKcal).toFixed(0) + 'K'
-          }})</span
-        >
       </div>
       <div class="text-xs font-medium opacity-60" v-else>of {{ tdee.toFixed(0) }}kcal</div>
     </div>
