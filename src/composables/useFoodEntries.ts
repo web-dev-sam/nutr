@@ -22,7 +22,6 @@ const editingEntryId = ref<string | null>(null)
 const selectedItems = ref(new Set<string>())
 const displayMode = ref<'good' | 'bad' | 'cost'>('good')
 const shownBadStat = ref<BadStat>(BAD_STAT.FIBER)
-const costPerMode = ref<'protein' | 'kcal'>('protein')
 
 // Profile data
 const savedProfile = useLocalStorage('nutr-profile', {
@@ -33,10 +32,6 @@ const savedProfile = useLocalStorage('nutr-profile', {
   activity: 0.5,
   goal: 0.5,
 })
-
-setInterval(() => {
-  costPerMode.value = costPerMode.value === 'protein' ? 'kcal' : 'protein'
-}, 3000)
 
 export function useFoodEntries() {
   const todaysEntries = computed<[id: string, SavedFoodEntry][]>(() => {
@@ -330,7 +325,6 @@ export function useFoodEntries() {
     shownBadStat,
     fullyEnteredCosts,
     toggleDisplayMode,
-    costPerMode,
     savedProfile,
     bmr,
     pal,

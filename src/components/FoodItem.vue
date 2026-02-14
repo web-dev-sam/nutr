@@ -51,13 +51,16 @@ const cost = computed(() => {
   return null
 })
 
-const costPerUnit = computed(() => {
+const costPerProtein = computed(() => {
   if (!cost.value) return null
-  const unit =
-    costPerMode.value === 'protein'
-      ? (props.entry.proteinPer100g * props.entry.amountEaten) / 100
-      : getAmountEaten('kcal', props.entry)
-  return unit > 0 ? (cost.value * 1000) / unit : null
+  const unit = (props.entry.proteinPer100g * props.entry.amountEaten) / 100
+  return unit > 0 ? unit / cost.value : null
+})
+
+const costPerKcal = computed(() => {
+  if (!cost.value) return null
+  const unit = getAmountEaten('kcal', props.entry)
+  return unit > 0 ? unit / cost.value : null
 })
 
 const nameParts = computed(() => {
@@ -72,7 +75,7 @@ const nameParts = computed(() => {
   }
 })
 
-const { selectedItems, todaysEntries, displayMode, toggleDisplayMode, costPerMode } =
+const { selectedItems, todaysEntries, displayMode, toggleDisplayMode } =
   useFoodEntries()
 const { distanceX, isSwiping, direction } = usePointerSwipe(target, {
   disableTextSelect: true,
@@ -230,10 +233,20 @@ function onEntryClick() {
               <span v-if="displayMode === 'cost'" class="inline-block w-7">
                 <div>
                   <div class="text-sm leading-5 font-bold tracking-tight text-muted uppercase">
-                    €/{{ costPerMode === 'protein' ? 'P' : 'K' }}
+                    P/€
                   </div>
-                  <div v-if="cost && costPerUnit" class="leading-4">
-                    {{ costPerUnit.toFixed(0) }}
+                  <div v-if="cost" class="leading-4">
+                    {{ costPerProtein?.toFixed(0) ?? '-' }}
+                  </div>
+                </div>
+              </span>
+              <span v-if="displayMode === 'cost'" class="inline-block w-7">
+                <div>
+                  <div class="text-sm leading-5 font-bold tracking-tight text-muted uppercase">
+                    K/€
+                  </div>
+                  <div v-if="cost" class="leading-4">
+                    {{ costPerKcal?.toFixed(0) ?? '-' }}
                   </div>
                 </div>
               </span>
