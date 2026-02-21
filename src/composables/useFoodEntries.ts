@@ -33,6 +33,9 @@ const savedProfile = useLocalStorage('nutr-profile', {
   goal: 0.5,
 })
 
+const fiberGoal = useLocalStorage('nutr-fiber-goal', 25)
+const proteinGoalOverride = useLocalStorage<number | null>('nutr-protein-goal-override', null)
+
 export function useFoodEntries() {
   const todaysEntries = computed<[id: string, SavedFoodEntry][]>(() => {
     return Object.entries(foodEntries.value[currentDateString.value] ?? {})
@@ -330,5 +333,7 @@ export function useFoodEntries() {
     pal,
     tdee,
     proteinGoal,
+    fiberGoal,
+    proteinGoalOverride,
   }
 }

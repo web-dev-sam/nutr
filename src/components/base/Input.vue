@@ -17,15 +17,15 @@
     <label
       v-if="label"
       :for="id"
-      class="pointer-events-none absolute top-1 left-1/2 -translate-x-1/2 text-sm font-medium tracking-wide text-nowrap uppercase transition-all duration-300"
-      style="color: rgba(0, 0, 0, 0.5)"
+      class="pointer-events-none absolute top-1 left-1/2 -translate-x-1/2 text-xs font-medium tracking-wide text-nowrap uppercase transition-all duration-300"
+      style="color: rgba(255, 255, 255, 0.55)"
     >
       {{ label }}
     </label>
     <input
       v-model="model"
-      class="w-full px-2.5 text-center transition-all duration-300 placeholder:font-light focus:border-transparent focus:ring-2 focus:ring-primary/40 focus:outline-none"
-      style="color: #333; background: transparent"
+      class="w-full px-2.5 text-center transition-all duration-300 placeholder:font-light focus:border-transparent focus:ring-2 focus:ring-white/30 focus:outline-none"
+      style="color: white; background: rgba(0,0,0,0.15); border-radius: 0.5rem"
       :class="{
         'pt-5 pb-1': !!label,
         'py-2': !label,

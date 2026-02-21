@@ -9,7 +9,6 @@ import IconGroup01 from '~icons/hugeicons/group-01'
 import IconEdit02 from '~icons/hugeicons/edit-02'
 import IconLinkBackward from '~icons/hugeicons/link-backward'
 import { useFoodEntries } from '@/composables/useFoodEntries'
-import { roundGrams } from '@/utils/math'
 
 const props = defineProps<{
   entry: SavedFoodEntry
@@ -35,51 +34,26 @@ const opacity = computed(() => {
   return Math.max(0, 1 - progress)
 })
 
-const eatenAmounts = computed(() => {
-  return {
-    protein: getAmountEaten('protein', props.entry),
-    saturatedFats: getAmountEaten('saturatedFats', props.entry),
-    sugars: getAmountEaten('sugars', props.entry),
-    kcal: getAmountEaten('kcal', props.entry),
-  }
-})
-
-const cost = computed(() => {
-  if (props.entry.cost && props.entry.costAmount) {
-    return (props.entry.amountEaten * props.entry.cost) / props.entry.costAmount
-  }
-  return null
-})
-
-const costPerProtein = computed(() => {
-  if (!cost.value) return null
-  const unit = (props.entry.proteinPer100g * props.entry.amountEaten) / 100
-  return unit > 0 ? unit / cost.value : null
-})
-
-const costPerKcal = computed(() => {
-  if (!cost.value) return null
-  const unit = getAmountEaten('kcal', props.entry)
-  return unit > 0 ? unit / cost.value : null
-})
+const proteinEaten = computed(() => getAmountEaten('protein', props.entry))
+const kcalEaten = computed(() => getAmountEaten('kcal', props.entry))
+const fiberEaten = computed(() =>
+  ((props.entry.fiberPer100g ?? 0) * props.entry.amountEaten) / 100,
+)
 
 const nameParts = computed(() => {
   const name = props.entry.name
   const parenIndex = name.indexOf('(')
-  if (parenIndex === -1) {
-    return { before: name, after: '' }
-  }
+  if (parenIndex === -1) return { before: name, after: '' }
   return {
     before: name.substring(0, parenIndex),
     after: name.substring(parenIndex),
   }
 })
 
-const { selectedItems, todaysEntries, displayMode, toggleDisplayMode } =
-  useFoodEntries()
+const { selectedItems, todaysEntries } = useFoodEntries()
 const { distanceX, isSwiping, direction } = usePointerSwipe(target, {
   disableTextSelect: true,
-  onSwipe(e: PointerEvent) {
+  onSwipe() {
     const threshold = 30
     const absDistance = Math.abs(distanceX.value)
     if (absDistance > threshold) {
@@ -88,23 +62,19 @@ const { distanceX, isSwiping, direction } = usePointerSwipe(target, {
       translateX.value = 0
     }
   },
-  onSwipeEnd(e: PointerEvent, direction: UseSwipeDirection) {
+  onSwipeEnd(_e: PointerEvent, _direction: UseSwipeDirection) {
     if (
       distanceX.value > 0 &&
       containerWidth.value &&
       distanceX.value / containerWidth.value >= 0.5
     ) {
       translateX.value = -containerWidth.value
-      // Delete after animation
-      setTimeout(() => {
-        emit('deleteEntry')
-      }, 200)
+      setTimeout(() => emit('deleteEntry'), 200)
     } else if (
       distanceX.value < 0 &&
       containerWidth.value &&
       Math.abs(distanceX.value) / containerWidth.value >= 0.5
     ) {
-      // Right action - edit or ungroup based on isGroup
       if (props.entry.isGroup) {
         emit('ungroupEntry')
       } else {
@@ -143,173 +113,75 @@ function onEntryClick() {
       ref="target"
       class="relative z-10 px-4 py-2"
       :style="{
-        background: '#ecf3f6',
+        background: selectedItems.has(props.entryId) ? 'rgba(255,255,255,0.25)' : 'rgba(0,0,0,0.15)',
         transform: `translateX(${translateX}px)`,
         opacity,
         transition: isSwiping ? 'none' : 'transform 0.2s ease, opacity 0.2s ease',
-      }"
-      :class="{
-        'bg-[#ccf8e2]!': selectedItems.has(props.entryId),
+        color: 'white',
       }"
     >
       <div class="flex items-center justify-between">
         <div class="flex-1">
-          <div class="flex justify-between text-lg font-medium">
+          <div class="flex justify-between items-center">
             <div>
-              <div>
-                <div class="text-left text-xl leading-5">
-                  <IconGroup01 v-if="entry.isGroup" class="mr-1 inline-block" />
-                  <span>{{ nameParts.before }}</span>
-                  <span class="text-sm text-muted">{{ nameParts.after }}</span>
-                </div>
-                <div class="text-left text-sm text-muted">
-                  <span>
-                    {{ eatenAmounts.kcal.toFixed(0) }}kcal ({{
-                      formatAmount(props.entry.amountEaten)
-                    }}g)
-                  </span>
-                </div>
+              <div class="text-left text-base leading-5 font-medium">
+                <IconGroup01 v-if="entry.isGroup" class="mr-1 inline-block opacity-70" />
+                <span>{{ nameParts.before }}</span>
+                <span class="text-sm opacity-60">{{ nameParts.after }}</span>
+              </div>
+              <div class="text-left text-xs opacity-60">
+                {{ kcalEaten.toFixed(0) }} kcal · {{ formatAmount(props.entry.amountEaten) }}g
               </div>
             </div>
-            <div class="flex items-center gap-3 text-right" @click.stop="toggleDisplayMode">
-              <span v-if="displayMode === 'good'">
-                <div>
-                  <div class="text-sm leading-5 font-bold tracking-tight text-muted uppercase">
-                    Fiber
-                  </div>
-                  <div class="leading-4">
-                    {{
-                      formatAmount(
-                        ((props.entry.fiberPer100g ?? 0) * props.entry.amountEaten) / 100,
-                      )
-                    }}
-                  </div>
-                </div>
-              </span>
-              <span v-if="displayMode === 'good'">
-                <div>
-                  <div class="text-sm leading-5 font-bold tracking-tight text-muted uppercase">
-                    Pro
-                  </div>
-                  <div class="leading-4">{{ formatAmount(eatenAmounts.protein) }}</div>
-                </div>
-              </span>
-              <span v-if="displayMode === 'bad'">
-                <div>
-                  <div class="text-sm leading-5 font-bold tracking-tight text-muted uppercase">
-                    SFat
-                  </div>
-                  <div class="leading-4">{{ formatAmount(eatenAmounts.saturatedFats) }}</div>
-                </div>
-              </span>
-              <span v-if="displayMode === 'bad'">
-                <div>
-                  <div class="text-sm leading-5 font-bold tracking-tight text-muted uppercase">
-                    Sug
-                  </div>
-                  <div class="leading-4">{{ formatAmount(eatenAmounts.sugars) }}</div>
-                </div>
-              </span>
-              <span v-if="displayMode === 'bad'">
-                <div>
-                  <div class="text-sm leading-5 font-bold tracking-tight text-muted uppercase">
-                    Salt
-                  </div>
-                  <div class="leading-4">
-                    {{
-                      formatAmount(((props.entry.saltPer100g ?? 0) * props.entry.amountEaten) / 100)
-                    }}
-                  </div>
-                </div>
-              </span>
-              <span v-if="displayMode === 'cost'">
-                <div>
-                  <div class="text-sm leading-5 font-bold tracking-tight text-muted uppercase">
-                    Cost
-                  </div>
-                  <div class="leading-4">{{ cost ? '€' + cost.toFixed(2) : '-' }}</div>
-                </div>
-              </span>
-              <span v-if="displayMode === 'cost'" class="inline-block w-7">
-                <div>
-                  <div class="text-sm leading-5 font-bold tracking-tight text-muted uppercase">
-                    P/€
-                  </div>
-                  <div v-if="cost" class="leading-4">
-                    {{ costPerProtein?.toFixed(0) ?? '-' }}
-                  </div>
-                </div>
-              </span>
-              <span v-if="displayMode === 'cost'" class="inline-block w-7">
-                <div>
-                  <div class="text-sm leading-5 font-bold tracking-tight text-muted uppercase">
-                    K/€
-                  </div>
-                  <div v-if="cost" class="leading-4">
-                    {{ costPerKcal?.toFixed(0) ?? '-' }}
-                  </div>
-                </div>
-              </span>
+            <div class="flex items-center gap-4 text-right">
+              <div>
+                <div class="text-xs font-bold tracking-wider uppercase opacity-60">Fiber</div>
+                <div class="font-medium">{{ formatAmount(fiberEaten) }}</div>
+              </div>
+              <div>
+                <div class="text-xs font-bold tracking-wider uppercase opacity-60">Prot</div>
+                <div class="font-medium">{{ formatAmount(proteinEaten) }}</div>
+              </div>
             </div>
           </div>
         </div>
       </div>
     </div>
+
+    <!-- Swipe left: delete -->
+    <div class="absolute inset-y-0 right-0 mr-4 flex items-center gap-2" v-if="isSwiping">
+      <span
+        class="text-sm font-light tracking-wide text-white uppercase transition-opacity"
+        :class="{ 'opacity-100': direction === 'left', 'opacity-0': direction !== 'left' }"
+      >Delete</span>
+      <IconDelete02
+        class="text-lg text-white transition-opacity"
+        :class="{ 'opacity-100': direction === 'left', 'opacity-0': direction !== 'left' }"
+      />
+    </div>
+
+    <!-- Swipe right: edit / ungroup -->
     <div class="absolute inset-y-0 left-0 ml-4 flex items-center gap-2" v-if="isSwiping">
       <template v-if="props.entry.isGroup">
         <IconLinkBackward
           class="text-lg text-white transition-opacity"
-          :class="{
-            'opacity-100': direction === 'right',
-            'opacity-0': direction !== 'right',
-          }"
+          :class="{ 'opacity-100': direction === 'right', 'opacity-0': direction !== 'right' }"
         />
         <span
           class="text-sm font-light tracking-wide text-white uppercase transition-opacity"
-          :class="{
-            'opacity-100': direction === 'right',
-            'opacity-0': direction !== 'right',
-          }"
-        >
-          Ungroup
-        </span>
+          :class="{ 'opacity-100': direction === 'right', 'opacity-0': direction !== 'right' }"
+        >Ungroup</span>
       </template>
       <template v-else>
         <IconEdit02
           class="text-lg text-white transition-opacity"
-          :class="{
-            'opacity-100': direction === 'right',
-            'opacity-0': direction !== 'right',
-          }"
+          :class="{ 'opacity-100': direction === 'right', 'opacity-0': direction !== 'right' }"
         />
         <span
           class="text-sm font-light tracking-wide text-white uppercase transition-opacity"
-          :class="{
-            'opacity-100': direction === 'right',
-            'opacity-0': direction !== 'right',
-          }"
-        >
-          Edit
-        </span>
+          :class="{ 'opacity-100': direction === 'right', 'opacity-0': direction !== 'right' }"
+        >Edit</span>
       </template>
-    </div>
-    <div class="absolute inset-y-0 right-0 mr-4 flex items-center gap-2" v-if="isSwiping">
-      <span
-        class="text-sm font-light tracking-wide text-white uppercase transition-opacity"
-        :class="{
-          'opacity-100': direction === 'left',
-          'opacity-0': direction !== 'left',
-        }"
-      >
-        Delete
-      </span>
-      <IconDelete02
-        class="text-lg text-white transition-opacity"
-        :class="{
-          'opacity-100': direction === 'left',
-          'opacity-0': direction !== 'left',
-        }"
-      />
     </div>
   </div>
 </template>
