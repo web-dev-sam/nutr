@@ -359,8 +359,8 @@ defineExpose({
     <div class="mt-2 flex items-center gap-2">
       <button
         @mousedown="handleSubmit"
-        class="h-12 flex-1 transform cursor-pointer py-2 text-lg font-black text-white uppercase transition-opacity focus:outline-none active:opacity-90"
-        style="background: hsl(123, 39%, 57%); border-radius: 0.75rem"
+        class="h-12 flex-1 cursor-pointer py-2 text-lg font-black uppercase transition-opacity focus:outline-none active:opacity-50"
+        style="color: white; background: rgba(0,0,0,0.15); border-radius: 0.75rem"
       >
         {{ buttonText }}
       </button>
