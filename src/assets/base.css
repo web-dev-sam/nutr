@@ -4,16 +4,14 @@
   --font-family-nunito: 'Nunito Sans', sans-serif;
 
   /* Green "healthy foods" color system */
-  --color-background: #ecf3f6; /* Main page background */
+  --color-background: #3e8e42; /* Main page background */
   --color-text: #333; /* Dark text */
   --color-muted: #999; /* Dark text */
-  --color-green-primary: hsl(123, 39%, 57%); /* Green for stats/buttons */
-  --color-primary: hsl(131, 46%, 34%); /* Main CTA button */
-  --color-primary-dark: hsl(131, 46%, 28%); /* Hover state */
-  --color-navigation: hsl(123, 39%, 64%); /* Navigation buttons */
-  --color-border: hsl(123, 39%, 64%); /* Borders and HRs */
-
-  --section-gap: 160px;
+  --color-green-primary: #3e8e42; /* Green for stats/buttons */
+  --color-primary: #3e8e42; /* Main CTA button */
+  --color-primary-dark: #3e8e42; /* Hover state */
+  --color-navigation: #3e8e42; /* Navigation buttons */
+  --color-border: #3e8e42 /* Borders and HRs */ --section-gap: 160px;
 
   --ease-quick: cubic-bezier(0.25, 1, 0.5, 1);
 }
