@@ -32,6 +32,15 @@ export type FoodSuggestion = {
   costAmount?: number
 }
 
+export type NutritionData = {
+  name: string
+  brand?: string
+  proteinPer100g: number
+  kcalPer100g?: number
+  fiberPer100g?: number
+  saltPer100g?: number
+}
+
 export const BAD_STAT = {
   SUGARS: 'sugars',
   SATURATED_FATS: 'saturatedFats',

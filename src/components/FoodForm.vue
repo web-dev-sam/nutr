@@ -3,9 +3,11 @@ import { computed, ref, watch } from 'vue'
 import { useDateNavigation } from '@/composables/useDateNavigation'
 import { createOrUpdateFoodEntry } from '@/utils/food'
 import { useFoodEntries } from '@/composables/useFoodEntries'
-import type { FoodSuggestion, SavedFoodEntry } from '@/types'
+import type { FoodSuggestion, NutritionData, SavedFoodEntry } from '@/types'
 import Input from './base/Input.vue'
+import BarcodeScanner from './BarcodeScanner.vue'
 import { FOODS } from '@/utils/fooditems'
+import IconScanBarcode from '~icons/lucide/scan-barcode'
 
 const {
   foodEntries,
@@ -24,6 +26,8 @@ const kcalPer100g = ref('')
 const fiberPer100g = ref('')
 const showSuggestions = ref(false)
 const selectedSuggestionIndex = ref(-1)
+const showScanner = ref(false)
+const scanError = ref<string | null>(null)
 
 watch(currentDateString, () => {
   if (editMode.value === 'edit' || editMode.value === 'group') {
@@ -280,6 +284,22 @@ function handleSelectSuggestion(suggestion: FoodSuggestion) {
   selectSuggestion(suggestion)
 }
 
+function handleScanDetected(data: NutritionData) {
+  showScanner.value = false
+  scanError.value = null
+  foodName.value = data.brand ? `${data.name} (${data.brand})` : data.name
+  proteinPer100g.value = data.proteinPer100g.toString()
+  kcalPer100g.value = data.kcalPer100g?.toString() ?? ''
+  fiberPer100g.value = data.fiberPer100g?.toString() ?? ''
+  amountEaten.value = '100'
+}
+
+function handleScanNotFound(barcode: string) {
+  showScanner.value = false
+  scanError.value = `No product found for barcode ${barcode}`
+  setTimeout(() => (scanError.value = null), 3000)
+}
+
 defineExpose({
   clearForm: () => {
     resetForm()
@@ -292,6 +312,21 @@ defineExpose({
 
 <template>
   <div class="food-form-container">
+    <BarcodeScanner
+      v-if="showScanner"
+      class="mb-2"
+      @detected="handleScanDetected"
+      @not-found="handleScanNotFound"
+    />
+
+    <p
+      v-if="scanError"
+      class="mb-2 text-center text-sm"
+      style="color: rgba(255, 255, 255, 0.75)"
+    >
+      {{ scanError }}
+    </p>
+
     <div v-if="editMode !== 'profile'" class="flex gap-1">
       <div class="flex-1">
         <Input
@@ -363,6 +398,18 @@ defineExpose({
         style="color: white; background: rgba(0,0,0,0.15); border-radius: 0.75rem"
       >
         {{ buttonText }}
+      </button>
+      <button
+        v-if="editMode === 'save'"
+        @mousedown="showScanner = !showScanner"
+        class="flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center transition-opacity focus:outline-none active:opacity-50"
+        :style="{
+          color: 'white',
+          background: showScanner ? 'rgba(255,255,255,0.25)' : 'rgba(0,0,0,0.15)',
+          borderRadius: '0.75rem',
+        }"
+      >
+        <IconScanBarcode class="text-xl" />
       </button>
     </div>
   </div>

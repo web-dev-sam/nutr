@@ -7,6 +7,7 @@ import { useFoodEntries } from './composables/useFoodEntries'
 import { useDateNavigation } from './composables/useDateNavigation'
 import { useSwipe } from '@vueuse/core'
 import { useVisualViewport } from './composables/useVisualViewport'
+import IconArrowLeft from '~icons/hugeicons/arrow-left-01'
 
 const { todaysEntries } = useFoodEntries()
 const { previousDay, nextDay } = useDateNavigation()
@@ -71,6 +72,13 @@ onMounted(() => {
     </template>
     <template v-else>
       <div class="mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col">
+        <button
+          @click="appMode = 'overview'"
+          class="flex w-full shrink-0 items-center px-4 py-4 transition-opacity active:opacity-50"
+          style="color: rgba(255,255,255,0.7); background: transparent"
+        >
+          <IconArrowLeft class="h-6 w-6" />
+        </button>
         <FoodList class="min-h-0 flex-1 overflow-auto" :todays-entries="todaysEntries" />
         <FoodForm ref="foodFormRef" class="shrink-0 p-4" />
       </div>
