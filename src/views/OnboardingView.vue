@@ -2,6 +2,10 @@
 import { reactive, computed } from 'vue'
 import { useProfile } from '@/composables/useProfile'
 import type { UserProfile } from '@/types'
+import AppButton from '@/components/ui/AppButton.vue'
+import FormLabel from '@/components/ui/FormLabel.vue'
+import FormInput from '@/components/ui/FormInput.vue'
+import LabeledSlider from '@/components/ui/LabeledSlider.vue'
 
 const { saveProfile } = useProfile()
 
@@ -51,101 +55,69 @@ function submit() {
 
     <div class="grid grid-cols-3 gap-4 mb-8">
       <div>
-        <label class="field-label">Weight (kg)</label>
-        <input
+        <FormLabel class="mb-1">Weight (kg)</FormLabel>
+        <FormInput
           v-model="form.weight"
+          variant="field"
+          class="w-full"
           type="number"
           inputmode="decimal"
           placeholder="70"
-          class="field-input"
         />
       </div>
       <div>
-        <label class="field-label">Height (cm)</label>
-        <input
+        <FormLabel class="mb-1">Height (cm)</FormLabel>
+        <FormInput
           v-model="form.height"
+          variant="field"
+          class="w-full"
           type="number"
           inputmode="decimal"
           placeholder="175"
-          class="field-input"
         />
       </div>
       <div>
-        <label class="field-label">Age</label>
-        <input
+        <FormLabel class="mb-1">Age</FormLabel>
+        <FormInput
           v-model="form.age"
+          variant="field"
+          class="w-full"
           type="number"
           inputmode="numeric"
           placeholder="30"
-          class="field-input"
         />
       </div>
     </div>
 
-    <div class="mb-8">
-      <div class="flex justify-between items-center mb-3">
-        <span class="field-label">Gender Profile</span>
-        <span class="text-sm font-semibold">{{ genderLabel }}</span>
-      </div>
-      <input type="range" v-model.number="form.gender" min="0" max="1" step="0.01" />
-      <div class="flex justify-between mt-1.5">
-        <span class="text-[10px] text-gray-400">Female</span>
-        <span class="text-[10px] text-gray-400">Male</span>
-      </div>
-    </div>
+    <LabeledSlider
+      v-model="form.gender"
+      class="mb-8"
+      label="Gender Profile"
+      :value-label="genderLabel"
+      min-label="Female"
+      max-label="Male"
+    />
 
-    <div class="mb-8">
-      <div class="flex justify-between items-center mb-3">
-        <span class="field-label">Activity Level</span>
-        <span class="text-sm font-semibold">{{ activityLabel }}</span>
-      </div>
-      <input type="range" v-model.number="form.activity" min="0" max="1" step="0.01" />
-      <div class="flex justify-between mt-1.5">
-        <span class="text-[10px] text-gray-400">Sedentary</span>
-        <span class="text-[10px] text-gray-400">Very Active</span>
-      </div>
-    </div>
+    <LabeledSlider
+      v-model="form.activity"
+      class="mb-8"
+      label="Activity Level"
+      :value-label="activityLabel"
+      min-label="Sedentary"
+      max-label="Very Active"
+    />
 
-    <div class="mb-10">
-      <div class="flex justify-between items-center mb-3">
-        <span class="field-label">Primary Focus</span>
-        <span class="text-sm font-semibold">{{ goalLabel }}</span>
-      </div>
-      <input type="range" v-model.number="form.goal" min="0" max="1" step="0.01" />
-      <div class="flex justify-between mt-1.5">
-        <span class="text-[10px] text-gray-400">Cardio/Lean</span>
-        <span class="text-[10px] text-gray-400">Bulking</span>
-      </div>
-    </div>
+    <LabeledSlider
+      v-model="form.goal"
+      class="mb-10"
+      label="Primary Focus"
+      :value-label="goalLabel"
+      min-label="Cardio/Lean"
+      max-label="Bulking"
+    />
 
     <div class="mt-auto">
-      <button
-        class="w-full bg-black text-white font-bold uppercase tracking-widest py-4 text-sm active:opacity-80"
-        @click="submit"
-      >
-        Calculate &amp; Start
-      </button>
+      <AppButton @click="submit">Calculate &amp; Start</AppButton>
     </div>
   </div>
 </template>
-
-<style scoped>
-.field-label {
-  display: block;
-  font-size: 10px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: #9ca3af;
-  margin-bottom: 4px;
-}
-.field-input {
-  width: 100%;
-  border-bottom: 2px solid #000;
-  padding-bottom: 4px;
-  font-size: 20px;
-  font-weight: 700;
-  outline: none;
-  background: transparent;
-}
-</style>

@@ -6,7 +6,14 @@ import { calcMathExpr } from '@/utils/math'
 import { FOODS } from '@/utils/fooditems'
 import type { FoodEntry, NutritionData } from '@/types'
 import BarcodeScanner from './BarcodeScanner.vue'
-import IcnX from '~icons/lucide/x'
+import ModalSheet from './ui/ModalSheet.vue'
+import AppButton from './ui/AppButton.vue'
+import FormLabel from './ui/FormLabel.vue'
+import FormInput from './ui/FormInput.vue'
+import NutrInput from './ui/NutrInput.vue'
+import Toggle from './ui/Toggle.vue'
+import ErrorBanner from './ui/ErrorBanner.vue'
+import IconButton from './ui/IconButton.vue'
 import IcnScan from '~icons/lucide/scan-barcode'
 
 interface EditingEntry extends Partial<FoodEntry> {
@@ -274,201 +281,123 @@ function submit() {
 </script>
 
 <template>
-  <Teleport to="body">
-    <div
-      class="fixed inset-0 z-50 flex flex-col justify-end"
-      style="background: rgba(0, 0, 0, 0.5)"
-      @click.self="emit('close')"
-    >
-      <div class="bg-white max-h-[92dvh] flex flex-col" style="padding-bottom: env(safe-area-inset-bottom)">
-        <div class="flex justify-center pt-3 pb-1 shrink-0">
-          <div class="w-10 h-1 bg-gray-200 rounded-full" />
-        </div>
+  <ModalSheet
+    :title="isClosingContainer ? 'Enter End Weight' : editingEntry ? 'Edit Food' : 'Add Food'"
+    full-height
+    @close="emit('close')"
+  >
+    <div class="overflow-y-auto flex-1">
+      <div class="px-5 py-5 space-y-6">
 
-        <div class="flex items-center justify-between px-5 py-4 border-b border-gray-100 shrink-0">
-          <h2 class="text-lg font-black">
-            {{ isClosingContainer ? 'Enter End Weight' : editingEntry ? 'Edit Food' : 'Add Food' }}
-          </h2>
-          <button class="p-1 -mr-1 text-gray-400 active:text-black" @click="emit('close')">
-            <IcnX class="w-5 h-5" />
-          </button>
-        </div>
-
-        <div class="overflow-y-auto flex-1">
-          <div class="px-5 py-5 space-y-6">
-
-            <!-- Food name -->
-            <div class="relative">
-              <label class="form-label">Food Name</label>
-              <div class="flex items-center gap-2">
-                <input
-                  v-model="name"
-                  type="text"
-                  placeholder="e.g. Avocado"
-                  :readonly="isReadonlyFields"
-                  class="flex-1 border-b-2 border-gray-200 pb-1.5 text-lg placeholder-gray-300 outline-none bg-transparent transition-colors"
-                  :class="isReadonlyFields ? 'text-gray-400 pointer-events-none' : 'focus:border-black'"
-                  @focus="!isReadonlyFields && (suggestionsOpen = true)"
-                  @blur="hideSuggestions"
-                />
-                <button
-                  v-if="!isReadonlyFields"
-                  class="p-2 border border-gray-200 text-gray-500 active:bg-gray-100 transition-colors shrink-0"
-                  @click="showScanner = true"
-                >
-                  <IcnScan class="w-4 h-4" />
-                </button>
-              </div>
-
-              <div
-                v-if="suggestionsOpen && suggestions.length > 0"
-                class="absolute top-full left-0 right-0 bg-white border border-gray-200 z-10 shadow-lg max-h-48 overflow-y-auto"
-              >
-                <button
-                  v-for="s in suggestions"
-                  :key="s.name"
-                  class="w-full text-left px-4 py-2.5 border-b border-gray-100 last:border-0 active:bg-gray-50"
-                  @mousedown.prevent="applySuggestion(s)"
-                >
-                  <div class="text-sm font-medium truncate">{{ s.name }}</div>
-                  <div class="text-[10px] text-gray-400 mt-0.5">
-                    {{ s.prot }}g PRO · {{ s.kcal }} kcal · {{ s.fiber }}g FIB
-                  </div>
-                </button>
-              </div>
-            </div>
-
-            <!-- Open container info (read-only start weight display) -->
-            <div v-if="isClosingContainer" class="bg-amber-50 border border-amber-200 px-4 py-3">
-              <div class="text-[10px] font-semibold uppercase tracking-widest text-amber-600 mb-1">Start Weight</div>
-              <div class="text-2xl font-black">{{ editingEntry?.containerStart }}g</div>
-            </div>
-
-            <!-- Amount / start weight / end weight -->
-            <div>
-              <label class="form-label">{{ amountLabel }}</label>
-              <input
-                v-model="amountStr"
-                type="text"
-                inputmode="decimal"
-                :placeholder="isClosingContainer ? 'End weight' : '100'"
-                class="w-full border-b-2 border-gray-200 focus:border-black pb-1.5 text-lg placeholder-gray-300 outline-none bg-transparent transition-colors"
-                @input="startAutoFilled = false"
-              />
-              <div class="flex items-center justify-between mt-1.5">
-                <span v-if="!isClosingContainer && startAutoFilled" class="text-[10px] text-amber-600 font-medium">
-                  Auto-filled from last container
-                </span>
-                <span v-else-if="!isClosingContainer" class="text-[10px] text-gray-400">Supports math (e.g. 50 + 25)</span>
-                <span v-if="isClosingContainer && editingEntry?.containerStart && amountStr" class="text-[10px] text-gray-500">
-                  Consumed: {{ Math.max(0, editingEntry.containerStart - (calcMathExpr(amountStr) || 0)) }}g
-                </span>
-                <span v-else-if="amountResolved" class="text-[10px] font-bold text-black">
-                  = {{ amountResolved }}g
-                </span>
-              </div>
-            </div>
-
-            <!-- Nutritional info -->
-            <div>
-              <label class="form-label mb-2">Nutritional info (per 100g)</label>
-              <div class="grid grid-cols-3 gap-4">
-                <div>
-                  <label class="text-[10px] text-gray-400 block mb-1.5">Cals</label>
-                  <input
-                    v-model="kcalPer100g"
-                    type="number"
-                    inputmode="decimal"
-                    placeholder="0"
-                    :readonly="isReadonlyFields"
-                    class="w-full border-b border-gray-300 pb-1 text-sm outline-none bg-transparent text-center transition-colors"
-                    :class="isReadonlyFields ? 'opacity-50 pointer-events-none' : 'focus:border-black'"
-                  />
-                </div>
-                <div>
-                  <label class="text-[10px] text-gray-400 block mb-1.5">Pro (g)</label>
-                  <input
-                    v-model="proteinPer100g"
-                    type="number"
-                    inputmode="decimal"
-                    placeholder="0"
-                    :readonly="isReadonlyFields"
-                    class="w-full border-b border-gray-300 pb-1 text-sm outline-none bg-transparent text-center transition-colors"
-                    :class="isReadonlyFields ? 'opacity-50 pointer-events-none' : 'focus:border-black'"
-                  />
-                </div>
-                <div>
-                  <label class="text-[10px] text-gray-400 block mb-1.5">Fib (g)</label>
-                  <input
-                    v-model="fiberPer100g"
-                    type="number"
-                    inputmode="decimal"
-                    placeholder="0"
-                    :readonly="isReadonlyFields"
-                    class="w-full border-b border-gray-300 pb-1 text-sm outline-none bg-transparent text-center transition-colors"
-                    :class="isReadonlyFields ? 'opacity-50 pointer-events-none' : 'focus:border-black'"
-                  />
-                </div>
-              </div>
-            </div>
-
-            <!-- Container mode toggle (only for new entries, not when editing or continuing a container) -->
-            <div v-if="!editingEntry && !newContainerFrom" class="flex items-center justify-between">
-              <div>
-                <div class="text-sm font-semibold">Container mode</div>
-                <div class="text-[10px] text-gray-400">Track start/end weight of a container</div>
-              </div>
-              <button
-                class="w-12 h-6 rounded-full transition-colors relative"
-                :class="containerMode ? 'bg-black' : 'bg-gray-200'"
-                @click="containerMode = !containerMode; startAutoFilled = false"
-              >
-                <div
-                  class="absolute top-1 w-4 h-4 bg-white rounded-full transition-all"
-                  :class="containerMode ? 'left-7' : 'left-1'"
-                />
-              </button>
-            </div>
+        <!-- Food name -->
+        <div class="relative">
+          <FormLabel class="mb-1">Food Name</FormLabel>
+          <div class="flex items-center gap-2">
+            <FormInput
+              v-model="name"
+              class="flex-1"
+              placeholder="e.g. Avocado"
+              :readonly="isReadonlyFields"
+              :autofocus="!isReadonlyFields"
+              @focus="!isReadonlyFields && (suggestionsOpen = true)"
+              @blur="hideSuggestions"
+            />
+            <IconButton v-if="!isReadonlyFields" variant="outlined" @click="showScanner = true">
+              <IcnScan class="w-4 h-4" />
+            </IconButton>
           </div>
 
-          <div class="px-5 pb-6 pt-2 space-y-3">
-            <!-- Errors -->
-            <div v-if="scanError" class="text-sm text-red-500 bg-red-50 px-3 py-2">
-              {{ scanError }}
-              <button class="ml-2 underline text-red-600" @click="showScanner = true">Scan again</button>
-            </div>
-            <div v-if="containerError" class="text-sm text-red-500 bg-red-50 px-3 py-2">
-              {{ containerError }}
-            </div>
-
-            <div v-if="barcodeLoading" class="text-center text-sm text-gray-400">
-              Looking up product…
-            </div>
-
+          <div
+            v-if="suggestionsOpen && suggestions.length > 0"
+            class="absolute top-full left-0 right-0 bg-white border border-gray-200 z-10 shadow-lg max-h-48 overflow-y-auto"
+          >
             <button
-              class="w-full bg-black text-white font-bold uppercase tracking-widest py-4 text-sm active:opacity-80 disabled:opacity-30 transition-opacity"
-              :disabled="!proteinPer100g || (isClosingContainer && !amountStr)"
-              @click="submit"
+              v-for="s in suggestions"
+              :key="s.name"
+              class="w-full text-left px-4 py-2.5 border-b border-gray-100 last:border-0 active:bg-gray-50"
+              @mousedown.prevent="applySuggestion(s)"
             >
-              {{ isClosingContainer ? 'Enter' : editingEntry ? 'Save Changes' : 'Add to Log' }}
+              <div class="text-sm font-medium truncate">{{ s.name }}</div>
+              <div class="text-[10px] text-gray-400 mt-0.5">
+                {{ s.prot }}g PRO · {{ s.kcal }} kcal · {{ s.fiber }}g FIB
+              </div>
             </button>
           </div>
         </div>
+
+        <!-- Open container info (read-only start weight display) -->
+        <div v-if="isClosingContainer" class="bg-amber-50 border border-amber-200 px-4 py-3">
+          <div class="text-[10px] font-semibold uppercase tracking-widest text-amber-600 mb-1">Start Weight</div>
+          <div class="text-2xl font-black">{{ editingEntry?.containerStart }}g</div>
+        </div>
+
+        <!-- Amount / start weight / end weight -->
+        <div>
+          <FormLabel class="mb-1">{{ amountLabel }}</FormLabel>
+          <FormInput
+            v-model="amountStr"
+            class="w-full"
+            inputmode="decimal"
+            :placeholder="isClosingContainer ? 'End weight' : '100'"
+            :autofocus="isReadonlyFields"
+            @input="startAutoFilled = false"
+          />
+          <div class="flex items-center justify-between mt-1.5">
+            <span v-if="!isClosingContainer && startAutoFilled" class="text-[10px] text-amber-600 font-medium">
+              Auto-filled from last container
+            </span>
+            <span v-else-if="!isClosingContainer" class="text-[10px] text-gray-400">Supports math (e.g. 50 + 25)</span>
+            <span v-if="isClosingContainer && editingEntry?.containerStart && amountStr" class="text-[10px] text-gray-500">
+              Consumed: {{ Math.max(0, editingEntry.containerStart - (calcMathExpr(amountStr) || 0)) }}g
+            </span>
+            <span v-else-if="amountResolved" class="text-[10px] font-bold text-black">
+              = {{ amountResolved }}g
+            </span>
+          </div>
+        </div>
+
+        <!-- Nutritional info -->
+        <div>
+          <FormLabel class="mb-2">Nutritional info (per 100g)</FormLabel>
+          <div class="grid grid-cols-3 gap-4">
+            <NutrInput v-model="kcalPer100g" label="Cals" :readonly="isReadonlyFields" />
+            <NutrInput v-model="proteinPer100g" label="Pro (g)" :readonly="isReadonlyFields" />
+            <NutrInput v-model="fiberPer100g" label="Fib (g)" :readonly="isReadonlyFields" />
+          </div>
+        </div>
+
+        <!-- Container mode toggle (only for new entries, not when editing or continuing a container) -->
+        <div v-if="!editingEntry && !newContainerFrom" class="flex items-center justify-between">
+          <div>
+            <div class="text-sm font-semibold">Container mode</div>
+            <div class="text-[10px] text-gray-400">Track start/end weight of a container</div>
+          </div>
+          <Toggle
+            :model-value="containerMode"
+            @update:model-value="containerMode = $event; startAutoFilled = false"
+          />
+        </div>
+      </div>
+
+      <div class="px-5 pb-6 pt-2 space-y-3">
+        <ErrorBanner v-if="scanError" :message="scanError">
+          <button class="ml-2 underline text-red-600" @click="showScanner = true">Scan again</button>
+        </ErrorBanner>
+        <ErrorBanner v-if="containerError" :message="containerError" />
+
+        <div v-if="barcodeLoading" class="text-center text-sm text-gray-400">
+          Looking up product…
+        </div>
+
+        <AppButton
+          :disabled="!proteinPer100g || (isClosingContainer && !amountStr)"
+          @click="submit"
+        >
+          {{ isClosingContainer ? 'Enter' : editingEntry ? 'Save Changes' : 'Add to Log' }}
+        </AppButton>
       </div>
     </div>
+  </ModalSheet>
 
-    <BarcodeScanner v-if="showScanner" @scan="onBarcodeScan" @close="showScanner = false" />
-  </Teleport>
+  <BarcodeScanner v-if="showScanner" @scan="onBarcodeScan" @close="showScanner = false" />
 </template>
-
-<style scoped>
-.form-label {
-  display: block;
-  font-size: 10px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: #9ca3af;
-  margin-bottom: 4px;
-}
-</style>

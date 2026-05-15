@@ -21,7 +21,7 @@ const activeTab = ref<Tab>('log')
       <div class="flex-1 overflow-hidden relative">
         <div
           v-show="activeTab === 'log'"
-          class="absolute inset-0 overflow-y-auto overscroll-none"
+          class="absolute inset-0 flex flex-col overflow-hidden"
         >
           <LogView />
         </div>

@@ -1,9 +1,13 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap');
 @import 'tailwindcss';
+@import 'cal-sans';
 
 @theme {
-  --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: 'Cal Sans', 'Cal Sans fallback';
   --color-accent: #00ff41;
+}
+
+.font-black {
+  font-family: var(--font-sans);
 }
 
 * {
