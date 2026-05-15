@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { reactive, watch, computed } from 'vue'
 import { useProfile } from '@/composables/useProfile'
+import FormLabel from '@/components/ui/FormLabel.vue'
+import FormInput from '@/components/ui/FormInput.vue'
+import LabeledSlider from '@/components/ui/LabeledSlider.vue'
 
 const {
   profile,
@@ -55,90 +58,46 @@ function setFiberGoal(e: Event) {
 
     <div class="grid grid-cols-3 gap-4 mb-8">
       <div>
-        <label class="field-label">Weight (kg)</label>
-        <input
-          v-model="form.weight"
-                    type="number"
-          inputmode="decimal"
-          class="field-input"
-        />
+        <FormLabel>Weight (kg)</FormLabel>
+        <FormInput v-model="form.weight" variant="field" class="w-full" type="number" inputmode="decimal" />
       </div>
       <div>
-        <label class="field-label">Height (cm)</label>
-        <input
-          v-model="form.height"
-                    type="number"
-          inputmode="decimal"
-          class="field-input"
-        />
+        <FormLabel>Height (cm)</FormLabel>
+        <FormInput v-model="form.height" variant="field" class="w-full" type="number" inputmode="decimal" />
       </div>
       <div>
-        <label class="field-label">Age</label>
-        <input
-          v-model="form.age"
-                    type="number"
-          inputmode="numeric"
-          class="field-input"
-        />
+        <FormLabel>Age</FormLabel>
+        <FormInput v-model="form.age" variant="field" class="w-full" type="number" inputmode="numeric" />
       </div>
     </div>
 
-    <div class="mb-6">
-      <div class="flex justify-between mb-2">
-        <span class="field-label">Gender</span>
-        <span class="text-sm font-semibold">{{ genderLabel }}</span>
-      </div>
-      <input
-        type="range"
-        v-model.number="form.gender"
-                min="0"
-        max="1"
-        step="0.01"
-      />
-      <div class="flex justify-between mt-1.5">
-        <span class="text-[10px] text-gray-400">Female</span>
-        <span class="text-[10px] text-gray-400">Male</span>
-      </div>
-    </div>
+    <LabeledSlider
+      v-model="form.gender"
+      label="Gender"
+      :value-label="genderLabel"
+      min-label="Female"
+      max-label="Male"
+    />
 
-    <div class="mb-6">
-      <div class="flex justify-between mb-2">
-        <span class="field-label">Activity Level</span>
-        <span class="text-sm font-semibold">{{ activityLabel }}</span>
-      </div>
-      <input
-        type="range"
-        v-model.number="form.activity"
-                min="0"
-        max="1"
-        step="0.01"
-      />
-      <div class="flex justify-between mt-1.5">
-        <span class="text-[10px] text-gray-400">Sedentary</span>
-        <span class="text-[10px] text-gray-400">Very Active</span>
-      </div>
-    </div>
+    <LabeledSlider
+      v-model="form.activity"
+      label="Activity Level"
+      :value-label="activityLabel"
+      min-label="Sedentary"
+      max-label="Very Active"
+    />
 
-    <div class="mb-8">
-      <div class="flex justify-between mb-2">
-        <span class="field-label">Primary Focus</span>
-        <span class="text-sm font-semibold">{{ goalLabel }}</span>
-      </div>
-      <input
-        type="range"
-        v-model.number="form.goal"
-                min="0"
-        max="1"
-        step="0.01"
-      />
-      <div class="flex justify-between mt-1.5">
-        <span class="text-[10px] text-gray-400">Cardio/Lean</span>
-        <span class="text-[10px] text-gray-400">Bulking</span>
-      </div>
-    </div>
+    <LabeledSlider
+      v-model="form.goal"
+      class="mb-8"
+      label="Primary Focus"
+      :value-label="goalLabel"
+      min-label="Cardio/Lean"
+      max-label="Bulking"
+    />
 
-    <div class="bg-gray-50 p-4 mb-8">
-      <div class="field-label mb-1">Daily Energy Expenditure</div>
+    <div class="bg-gray-100 p-4 mb-8">
+      <FormLabel class="mb-1">Daily Energy Expenditure</FormLabel>
       <div class="flex items-baseline gap-1">
         <span class="text-3xl font-black">{{ tdee.toLocaleString() }}</span>
         <span class="text-base font-bold text-gray-400">kcal</span>
@@ -146,7 +105,7 @@ function setFiberGoal(e: Event) {
     </div>
 
     <div class="border-t border-gray-100 pt-6">
-      <div class="field-label mb-4">Goals</div>
+      <FormLabel class="mb-4">Goals</FormLabel>
 
       <div class="flex items-center justify-between mb-5">
         <div>
@@ -184,23 +143,3 @@ function setFiberGoal(e: Event) {
     </div>
   </div>
 </template>
-
-<style scoped>
-.field-label {
-  display: block;
-  font-size: 10px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: #9ca3af;
-}
-.field-input {
-  width: 100%;
-  border-bottom: 2px solid #000;
-  padding-bottom: 4px;
-  font-size: 20px;
-  font-weight: 700;
-  outline: none;
-  background: transparent;
-}
-</style>

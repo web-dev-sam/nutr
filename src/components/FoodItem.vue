@@ -3,6 +3,9 @@ import { computed } from 'vue'
 import type { FoodEntry } from '@/types'
 import { calcEntryNutrients } from '@/utils/nutrition'
 import { roundGrams } from '@/utils/math'
+import OutlineButton from './ui/OutlineButton.vue'
+import HoldDeleteButton from './ui/HoldDeleteButton.vue'
+import Badge from './ui/Badge.vue'
 import IcnPencil from '~icons/lucide/pencil'
 import IcnTrash from '~icons/lucide/trash-2'
 import IcnCheck from '~icons/lucide/check'
@@ -12,8 +15,9 @@ const props = defineProps<{
   selectionMode?: boolean
   selected?: boolean
   containerEmpty?: boolean
+  active?: boolean
 }>()
-const emit = defineEmits<{ edit: []; addNext: []; delete: []; toggleSelect: [] }>()
+const emit = defineEmits<{ edit: []; addNext: []; delete: []; toggleSelect: []; activate: [] }>()
 
 const isOpenContainer = computed(
   () => props.entry.containerStart != null && props.entry.containerEnd == null,
@@ -32,18 +36,17 @@ const kcal = () => (nutrients.value.kcal != null ? Math.round(nutrients.value.kc
 
 <template>
   <div
-    class="px-5 py-4 border-b border-gray-100"
+    class="px-5 py-4 border-b border-gray-100 cursor-pointer"
     :class="[
-      isOpenContainer && 'bg-amber-50',
-      selectionMode && selectable && 'cursor-pointer active:bg-gray-50',
+      isOpenContainer ? 'bg-amber-50' : active ? 'bg-gray-100' : 'active:bg-gray-100',
+      selectionMode && !selectable && 'opacity-40',
     ]"
-    @click="selectionMode && selectable ? emit('toggleSelect') : undefined"
+    @click="selectionMode ? (selectable && emit('toggleSelect')) : emit('activate')"
   >
     <div class="flex items-start gap-3">
-      <!-- Selection checkbox -->
       <div
         v-if="selectionMode"
-        class="mt-0.5 w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors"
+        class="mt-0.5 w-5 h-5 rounded-full border flex items-center justify-center shrink-0 transition-colors"
         :class="selected && selectable ? 'bg-black border-black' : 'border-gray-300'"
       >
         <IcnCheck v-if="selected && selectable" class="w-3 h-3 text-white" />
@@ -53,18 +56,8 @@ const kcal = () => (nutrients.value.kcal != null ? Math.round(nutrients.value.kc
         <div class="flex items-start justify-between gap-2">
           <div class="flex items-center gap-2 flex-1 min-w-0">
             <span class="font-semibold text-sm leading-snug truncate">{{ entry.name }}</span>
-            <span
-              v-if="isOpenContainer"
-              class="text-[10px] font-bold uppercase tracking-widest text-amber-600 border border-amber-300 px-1 shrink-0"
-            >
-              Pending
-            </span>
-            <span
-              v-if="entry.startAutoFilled"
-              class="text-[10px] text-gray-400 shrink-0"
-            >
-              auto-filled
-            </span>
+            <Badge v-if="isOpenContainer" variant="amber" text="Pending" />
+            <span v-if="entry.startAutoFilled" class="text-[10px] text-gray-400 shrink-0">auto-filled</span>
           </div>
           <span v-if="kcal()" class="text-sm font-bold shrink-0">{{ kcal() }} kcal</span>
         </div>
@@ -75,13 +68,13 @@ const kcal = () => (nutrients.value.kcal != null ? Math.round(nutrients.value.kc
               {{ entry.containerStart }}g → <span class="text-amber-500 font-semibold">?</span>
             </template>
             <template v-else-if="isClosedContainer">
-              {{ entry.amountEaten }}g ({{ entry.containerStart }} − {{ entry.containerEnd }})
+              {{ Math.round(entry.amountEaten) }}g ({{ Math.round(entry.containerStart!) }} − {{ Math.round(entry.containerEnd!) }})
             </template>
             <template v-else-if="isPortion">
               {{ Math.round((entry.percentage ?? 0) * 100) }}% of batch · {{ Math.round(entry.amountEaten) }}g
             </template>
             <template v-else>
-              {{ entry.amountEaten }}g
+              {{ Math.round(entry.amountEaten) }}g
             </template>
           </span>
           <span v-if="!isOpenContainer" class="text-xs text-gray-400">
@@ -90,25 +83,18 @@ const kcal = () => (nutrients.value.kcal != null ? Math.round(nutrients.value.kc
           </span>
         </div>
 
-        <div v-if="!selectionMode" class="flex gap-2 mt-3">
-          <button
-            class="flex items-center gap-1.5 border px-3 py-1.5 text-xs font-semibold uppercase tracking-wide transition-colors"
-            :class="isClosedContainer && containerEmpty
-              ? 'border-gray-200 text-gray-300 cursor-not-allowed'
-              : 'border-gray-300 active:bg-gray-100'"
+        <div v-if="active && !selectionMode" class="flex gap-2 mt-3">
+          <OutlineButton
             :disabled="isClosedContainer && containerEmpty"
             @click.stop="isClosedContainer ? emit('addNext') : emit('edit')"
           >
             <IcnPencil class="w-3 h-3" />
             {{ isOpenContainer ? 'Enter' : isClosedContainer ? 'Add' : 'Edit' }}
-          </button>
-          <button
-            class="flex items-center gap-1.5 border border-red-200 text-red-500 px-3 py-1.5 text-xs font-semibold uppercase tracking-wide active:bg-red-50 transition-colors"
-            @click.stop="emit('delete')"
-          >
+          </OutlineButton>
+          <HoldDeleteButton @delete="emit('delete')">
             <IcnTrash class="w-3 h-3" />
             Delete
-          </button>
+          </HoldDeleteButton>
         </div>
       </div>
     </div>

@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import type { FoodGroup } from '@/types'
+import OutlineButton from './ui/OutlineButton.vue'
+import HoldDeleteButton from './ui/HoldDeleteButton.vue'
+import Badge from './ui/Badge.vue'
 import IcnTrash from '~icons/lucide/trash-2'
 
 const props = defineProps<{
@@ -18,12 +21,7 @@ const r = (n: number) => Math.round(n)
       <div class="flex-1 min-w-0">
         <div class="flex items-center gap-2">
           <span class="font-semibold text-sm truncate">{{ group.name }}</span>
-          <span
-            v-if="!isActive"
-            class="text-[10px] font-semibold uppercase tracking-widest text-gray-400 border border-gray-200 px-1 shrink-0"
-          >
-            Expired
-          </span>
+          <Badge v-if="!isActive" text="Expired" />
         </div>
         <div class="text-xs text-gray-400 mt-0.5">
           {{ r(group.totalWeight) }}g batch · {{ group.proteinPer100g }}g/100g PRO
@@ -35,19 +33,12 @@ const r = (n: number) => Math.round(n)
       </div>
 
       <div class="flex items-center gap-2 shrink-0">
-        <button
-          v-if="isActive"
-          class="border border-black px-3 py-1.5 text-xs font-bold uppercase tracking-wide active:bg-black active:text-white transition-colors"
-          @click="emit('logPortion')"
-        >
+        <OutlineButton v-if="isActive" variant="primary" @click="emit('logPortion')">
           Log
-        </button>
-        <button
-          class="border border-red-200 text-red-500 px-2 py-1.5 active:bg-red-50 transition-colors"
-          @click="emit('delete')"
-        >
+        </OutlineButton>
+        <HoldDeleteButton size="xs" @delete="emit('delete')">
           <IcnTrash class="w-3.5 h-3.5" />
-        </button>
+        </HoldDeleteButton>
       </div>
     </div>
   </div>

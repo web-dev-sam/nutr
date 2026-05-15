@@ -3,9 +3,8 @@ import { computed } from 'vue'
 import { useFoodEntries } from '@/composables/useFoodEntries'
 import { useDateNavigation } from '@/composables/useDateNavigation'
 import { useProfile } from '@/composables/useProfile'
-import IcnCalendar from '~icons/lucide/calendar'
-import IcnChevLeft from '~icons/lucide/chevron-left'
-import IcnChevRight from '~icons/lucide/chevron-right'
+import DateHeader from '@/components/ui/DateHeader.vue'
+import ProgressBar from '@/components/ui/ProgressBar.vue'
 
 const { totalProtein, totalKcal, totalFiber } = useFoodEntries()
 const { formattedDate, isToday, previousDay, nextDay, goToToday } = useDateNavigation()
@@ -19,26 +18,14 @@ const r = (n: number) => Math.round(n)
 
 <template>
   <div class="min-h-full px-5 pb-8">
-    <div class="flex items-center justify-between pt-12 pb-8">
-      <div class="flex items-center gap-2">
-        <IcnCalendar class="w-4 h-4 text-gray-400" />
-        <h1
-          class="text-xl font-black cursor-pointer"
-          :class="!isToday && 'text-gray-600'"
-          @click="goToToday"
-        >
-          {{ formattedDate }}
-        </h1>
-      </div>
-      <div class="flex items-center">
-        <button class="p-2 text-gray-400 active:text-black" @click="previousDay">
-          <IcnChevLeft class="w-5 h-5" />
-        </button>
-        <button class="p-2 text-gray-400 active:text-black" @click="nextDay">
-          <IcnChevRight class="w-5 h-5" />
-        </button>
-      </div>
-    </div>
+    <DateHeader
+      class="pb-8"
+      :formatted-date="formattedDate"
+      :is-today="isToday"
+      @prev="previousDay"
+      @next="nextDay"
+      @today="goToToday"
+    />
 
     <div class="mb-10">
       <div class="flex items-baseline justify-between mb-2">
@@ -50,12 +37,7 @@ const r = (n: number) => Math.round(n)
           Protein
         </span>
       </div>
-      <div class="h-2.5 bg-gray-100 w-full overflow-hidden">
-        <div
-          class="h-full bg-black transition-all duration-500"
-          :style="{ width: proteinPct + '%' }"
-        />
-      </div>
+      <ProgressBar :pct="proteinPct" />
       <div class="flex justify-end mt-1.5">
         <span class="text-[10px] font-medium text-gray-400">Goal: {{ proteinGoal }}g</span>
       </div>
@@ -71,12 +53,7 @@ const r = (n: number) => Math.round(n)
           Fiber
         </span>
       </div>
-      <div class="h-2.5 bg-gray-100 w-full overflow-hidden">
-        <div
-          class="h-full bg-accent transition-all duration-500"
-          :style="{ width: fiberPct + '%' }"
-        />
-      </div>
+      <ProgressBar :pct="fiberPct" color="bg-accent" />
       <div class="flex justify-end mt-1.5">
         <span class="text-[10px] font-medium text-gray-400">Goal: {{ fiberGoal }}g</span>
       </div>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
+import { calcEntryNutrients } from '@/utils/nutrition'
 import { useFoodEntries } from '@/composables/useFoodEntries'
 import { useDateNavigation } from '@/composables/useDateNavigation'
 import { useGroups } from '@/composables/useGroups'
@@ -7,10 +8,12 @@ import FoodItem from '@/components/FoodItem.vue'
 import FoodForm from '@/components/FoodForm.vue'
 import GroupItem from '@/components/GroupItem.vue'
 import PortionForm from '@/components/PortionForm.vue'
+import DateHeader from '@/components/ui/DateHeader.vue'
+import AppButton from '@/components/ui/AppButton.vue'
+import OutlineButton from '@/components/ui/OutlineButton.vue'
+import IconButton from '@/components/ui/IconButton.vue'
+import FormInput from '@/components/ui/FormInput.vue'
 import type { FoodGroup } from '@/types'
-import IcnCalendar from '~icons/lucide/calendar'
-import IcnChevLeft from '~icons/lucide/chevron-left'
-import IcnChevRight from '~icons/lucide/chevron-right'
 import IcnPlus from '~icons/lucide/plus'
 import IcnX from '~icons/lucide/x'
 
@@ -43,14 +46,19 @@ const selectionMode = ref(false)
 const selectedIds = ref<string[]>([])
 const showGroupNameModal = ref(false)
 const groupName = ref('')
+const activeId = ref<string | null>(null)
 
 function enterSelectionMode() {
   selectionMode.value = true
+  activeId.value = null
   selectedIds.value = []
 }
 function cancelSelection() {
   selectionMode.value = false
   selectedIds.value = []
+}
+function setActive(id: string) {
+  activeId.value = activeId.value === id ? null : id
 }
 function toggleSelect(id: string) {
   const idx = selectedIds.value.indexOf(id)
@@ -129,122 +137,125 @@ function onClose() {
 }
 
 const r = (n: number) => Math.round(n)
+
+const summaryProtein = computed(() => {
+  if (!selectionMode.value || selectedIds.value.length === 0) return totalProtein.value
+  return todaysEntries.value
+    .filter(([id]) => selectedIds.value.includes(id))
+    .reduce((s, [, e]) => s + calcEntryNutrients(e).protein, 0)
+})
+const summaryKcal = computed(() => {
+  if (!selectionMode.value || selectedIds.value.length === 0) return totalKcal.value
+  return todaysEntries.value
+    .filter(([id]) => selectedIds.value.includes(id))
+    .reduce((s, [, e]) => s + (calcEntryNutrients(e).kcal ?? 0), 0)
+})
+const summaryFiber = computed(() => {
+  if (!selectionMode.value || selectedIds.value.length === 0) return totalFiber.value
+  return todaysEntries.value
+    .filter(([id]) => selectedIds.value.includes(id))
+    .reduce((s, [, e]) => s + (calcEntryNutrients(e).fiber ?? 0), 0)
+})
 </script>
 
 <template>
-  <div class="min-h-full pb-6">
-    <!-- Header -->
-    <div class="flex items-center justify-between px-5 pt-12 pb-4">
-      <div class="flex items-center gap-2">
-        <IcnCalendar class="w-4 h-4 text-gray-400" />
-        <h1
-          class="text-xl font-black cursor-pointer"
-          :class="!isToday && 'text-gray-600'"
-          @click="goToToday"
-        >
-          {{ formattedDate }}
-        </h1>
-      </div>
-      <div class="flex items-center">
-        <button class="p-2 text-gray-400 active:text-black" @click="previousDay">
-          <IcnChevLeft class="w-5 h-5" />
-        </button>
-        <button class="p-2 text-gray-400 active:text-black" @click="nextDay">
-          <IcnChevRight class="w-5 h-5" />
-        </button>
-      </div>
-    </div>
-
-    <!-- Summary -->
-    <div class="px-5 py-3 border-b border-gray-100">
-      <div class="text-[10px] font-semibold uppercase tracking-widest text-gray-400 mb-2">Summary</div>
-      <div class="flex items-baseline gap-5">
-        <div class="flex items-baseline gap-1">
-          <span class="text-3xl font-black">{{ r(totalKcal) }}</span>
-          <span class="text-[10px] font-semibold uppercase tracking-widest text-gray-400">kcal</span>
-        </div>
-        <div class="flex items-baseline gap-1">
-          <span class="text-2xl font-black">{{ r(totalProtein) }}g</span>
-          <span class="text-[10px] font-semibold uppercase tracking-widest text-gray-400">pro</span>
-        </div>
-        <div class="flex items-baseline gap-1">
-          <span class="text-2xl font-black">{{ r(totalFiber) }}g</span>
-          <span class="text-[10px] font-semibold uppercase tracking-widest text-gray-400">fib</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- Selection toolbar -->
-    <div v-if="selectionMode" class="flex items-center px-5 py-3 bg-gray-50 border-b border-gray-200">
-      <span class="text-sm text-gray-500">{{ selectedIds.length }} selected</span>
-      <div class="flex gap-2 ml-auto">
-        <button
-          v-if="canCreateGroup"
-          class="bg-black text-white text-xs font-bold uppercase tracking-widest px-3 py-2 active:opacity-80"
-          @click="startGroupCreation"
-        >
-          Create Group
-        </button>
-        <button
-          class="border border-gray-300 text-xs font-bold uppercase tracking-widest px-3 py-2 active:bg-gray-100"
-          @click="cancelSelection"
-        >
-          Cancel
-        </button>
-      </div>
-    </div>
-
-    <!-- Food items -->
-    <div class="mt-1">
-      <FoodItem
-        v-for="[id, entry] in todaysEntries"
-        :key="id"
-        :entry="entry"
-        :selection-mode="selectionMode"
-        :selected="selectedIds.includes(id)"
-        :container-empty="entry.containerStart != null && entry.containerEnd != null && getContainerRemainingWeight(entry.name) === 0"
-        @edit="openEdit(id)"
-        @add-next="openAddNext(id)"
-        @delete="deleteEntry(id)"
-        @toggle-select="toggleSelect(id)"
+  <div class="h-full flex flex-col">
+    <!-- Scrollable content -->
+    <div class="flex-1 overflow-y-auto overscroll-none">
+      <!-- Header -->
+      <DateHeader
+        class="px-5"
+        :formatted-date="formattedDate"
+        :is-today="isToday"
+        @prev="previousDay"
+        @next="nextDay"
+        @today="goToToday"
       />
-      <div v-if="todaysEntries.length === 0" class="px-5 py-10 text-center text-sm text-gray-400">
-        No entries yet.
+
+      <!-- Summary -->
+      <div class="px-5 py-3">
+        <div class="text-[10px] font-semibold uppercase tracking-widest text-gray-400 mb-2">Summary</div>
+        <div class="flex items-baseline gap-5">
+          <div class="flex items-baseline gap-1">
+            <span class="text-3xl font-black">{{ r(summaryKcal) }}</span>
+            <span class="text-[10px] font-semibold uppercase tracking-widest text-gray-400">kcal</span>
+          </div>
+          <div class="flex items-baseline gap-1">
+            <span class="text-2xl font-black">{{ r(summaryProtein) }}g</span>
+            <span class="text-[10px] font-semibold uppercase tracking-widest text-gray-400">pro</span>
+          </div>
+          <div class="flex items-baseline gap-1">
+            <span class="text-2xl font-black">{{ r(summaryFiber) }}g</span>
+            <span class="text-[10px] font-semibold uppercase tracking-widest text-gray-400">fib</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Selection toolbar -->
+      <div v-if="selectionMode" class="flex items-center px-5 py-3 bg-gray-100 border-b border-gray-200">
+        <span class="text-sm text-gray-500">{{ selectedIds.length }} selected</span>
+        <div class="flex gap-2 ml-auto">
+          <AppButton v-if="canCreateGroup" size="sm" @click="startGroupCreation">
+            Create Group
+          </AppButton>
+          <OutlineButton size="md" @click="cancelSelection">
+            Cancel
+          </OutlineButton>
+        </div>
+      </div>
+
+      <!-- Food items -->
+      <div class="mt-1 border-t border-gray-100">
+        <FoodItem
+          v-for="[id, entry] in todaysEntries"
+          :key="id"
+          :entry="entry"
+          :selection-mode="selectionMode"
+          :selected="selectedIds.includes(id)"
+          :active="activeId === id"
+          :container-empty="entry.containerStart != null && entry.containerEnd != null && getContainerRemainingWeight(entry.name) === 0"
+          @edit="openEdit(id)"
+          @add-next="openAddNext(id)"
+          @delete="deleteEntry(id)"
+          @toggle-select="toggleSelect(id)"
+          @activate="setActive(id)"
+        />
+        <div v-if="todaysEntries.length === 0" class="px-5 py-10 text-center text-sm text-gray-400">
+          No entries yet.
+        </div>
+      </div>
+
+      <!-- Groups section (REQ-27–31) -->
+      <div v-if="allGroups.length > 0" class="mt-8 border-t border-gray-100 pb-6">
+        <div class="px-5 pt-4 pb-2 text-[10px] font-semibold uppercase tracking-widest text-gray-400">
+          Groups
+        </div>
+        <GroupItem
+          v-for="[id, group] in allGroups"
+          :key="id"
+          :group="group"
+          :is-active="isActive(group)"
+          :consumed-pct="getGroupConsumedPct(group.id)"
+          @log-portion="portionGroup = group"
+          @delete="deleteGroup(id)"
+        />
       </div>
     </div>
 
-    <!-- Actions -->
-    <div class="px-5 mt-4 flex gap-3">
-      <button
-        class="flex-1 border-2 border-black py-4 flex items-center justify-center gap-2 font-bold uppercase tracking-widest text-xs active:bg-black active:text-white transition-colors"
-        @click="openAdd"
-      >
+    <!-- Action bar (pinned, same pattern as nav) -->
+    <div class="shrink-0 border-t border-gray-100 px-5 py-3 flex gap-3">
+      <AppButton size="lg" class="flex-1" @click="openAdd">
         <IcnPlus class="w-4 h-4" />
         Add Entry
-      </button>
-      <button
+      </AppButton>
+      <OutlineButton
         v-if="!selectionMode && todaysEntries.length >= 2"
-        class="border-2 border-gray-300 text-gray-500 py-4 px-4 text-xs font-bold uppercase tracking-widest active:bg-gray-100 transition-colors"
+        size="lg"
+        class="px-4"
         @click="enterSelectionMode"
       >
         Select
-      </button>
-    </div>
-
-    <!-- Groups section (REQ-27–31) -->
-    <div v-if="allGroups.length > 0" class="mt-8 border-t border-gray-100">
-      <div class="px-5 pt-4 pb-2 text-[10px] font-semibold uppercase tracking-widest text-gray-400">
-        Groups
-      </div>
-      <GroupItem
-        v-for="[id, group] in allGroups"
-        :key="id"
-        :group="group"
-        :is-active="isActive(group)"
-        :consumed-pct="getGroupConsumedPct(group.id)"
-        @log-portion="portionGroup = group"
-        @delete="deleteGroup(id)"
-      />
+      </OutlineButton>
     </div>
   </div>
 
@@ -259,25 +270,20 @@ const r = (n: number) => Math.round(n)
       <div class="bg-white w-72 px-6 py-6">
         <div class="flex items-center justify-between mb-4">
           <h3 class="font-black text-lg">Name this group</h3>
-          <button class="text-gray-400 active:text-black" @click="showGroupNameModal = false">
+          <IconButton @click="showGroupNameModal = false">
             <IcnX class="w-5 h-5" />
-          </button>
+          </IconButton>
         </div>
-        <input
+        <FormInput
           v-model="groupName"
-          type="text"
+          class="w-full mb-6"
           placeholder="e.g. Breakfast prep"
           autofocus
-          class="w-full border-b-2 border-gray-200 focus:border-black pb-1.5 text-lg outline-none bg-transparent mb-6"
           @keyup.enter="confirmGroup"
         />
-        <button
-          class="w-full bg-black text-white font-bold uppercase tracking-widest py-3 text-sm active:opacity-80 disabled:opacity-30"
-          :disabled="!groupName.trim()"
-          @click="confirmGroup"
-        >
+        <AppButton size="md" :disabled="!groupName.trim()" @click="confirmGroup">
           Create Group
-        </button>
+        </AppButton>
       </div>
     </div>
   </Teleport>
