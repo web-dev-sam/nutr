@@ -1,93 +1,73 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, computed } from 'vue'
-import FoodForm from './components/FoodForm.vue'
-import FoodList from './components/FoodList.vue'
-import { useFoodEntries } from './composables/useFoodEntries'
-import DayStats from './components/DayStats.vue'
-import { useDateNavigation } from './composables/useDateNavigation'
-import { useSwipe } from '@vueuse/core'
-import { useVisualViewport } from './composables/useVisualViewport'
+import { ref } from 'vue'
+import { useProfile } from '@/composables/useProfile'
+import OnboardingView from '@/views/OnboardingView.vue'
+import LogView from '@/views/LogView.vue'
+import DashboardView from '@/views/DashboardView.vue'
+import ProfileView from '@/views/ProfileView.vue'
+import IcnLog from '~icons/lucide/square-plus'
+import IcnProgress from '~icons/lucide/chart-bar'
+import IcnProfile from '~icons/lucide/user'
 
-const { todaysEntries } = useFoodEntries()
-const { previousDay, nextDay, goToToday } = useDateNavigation()
-const { height } = useVisualViewport()
-
-const appContainer = ref<HTMLElement | null>(null)
-const foodFormRef = ref<InstanceType<typeof FoodForm> | null>(null)
-const lastTapTime = ref(0)
-
-// Handle double tap and clear form on outside click
-function handleTap(event: MouseEvent) {
-  const target = event.target as HTMLElement
-
-  // Check if click is on an interactive element
-  const isInteractive =
-    target.closest('button') ||
-    target.closest('input') ||
-    target.closest('.food-form-container') ||
-    target.closest('[data-food-item]') ||
-    target.closest('[clickable]')
-
-  // Clear form if clicking outside interactive elements
-  if (!isInteractive && foodFormRef.value) {
-    foodFormRef.value.clearForm()
-  }
-
-  // Handle double tap for today
-  const now = Date.now()
-  if (now - lastTapTime.value < 300) {
-    goToToday()
-  }
-  lastTapTime.value = now
-}
-
-onMounted(() => {
-  // Setup swipe gestures
-  if (appContainer.value) {
-    useSwipe(appContainer.value, {
-      threshold: 50,
-      onSwipeEnd(e: TouchEvent, direction: any) {
-        // Ignore swipes that originate from food items
-        const target = e.target as HTMLElement
-        if (target && target.closest('[data-food-item]')) {
-          return
-        }
-
-        if (direction === 'left') {
-          nextDay()
-        } else if (direction === 'right') {
-          previousDay()
-        }
-      },
-    })
-  }
-
-  // PWA Install prompt debugging
-  let deferredPrompt: Event | null = null
-  window.addEventListener('beforeinstallprompt', (e: Event) => {
-    console.log('🎉 PWA Install prompt available!')
-    // Let browser show native install banner
-    deferredPrompt = e
-    console.log('Install prompt captured - browser will show install banner')
-  })
-  window.addEventListener('appinstalled', () => {
-    console.log('🎉 PWA was installed successfully!')
-    deferredPrompt = null
-  })
-})
+const { hasProfile } = useProfile()
+type Tab = 'log' | 'progress' | 'profile'
+const activeTab = ref<Tab>('log')
 </script>
 
 <template>
-  <div
-    ref="appContainer"
-    :style="{ height: `${height}px`, overflow: 'hidden' }"
-    class="flex flex-col"
-    @click="handleTap"
-  >
-    <DayStats class="shrink-0" />
-    <div class="mx-auto mt-1 flex min-h-0 w-full max-w-md flex-1 flex-col">
-      <FoodList class="min-h-0 flex-1 overflow-auto" :todays-entries="todaysEntries" />
-      <FoodForm ref="foodFormRef" class="shrink-0 p-4" />
-    </div>
+  <div class="h-dvh flex flex-col bg-white select-none overflow-hidden">
+    <OnboardingView v-if="!hasProfile" />
+    <template v-else>
+      <div class="flex-1 overflow-hidden relative">
+        <div
+          v-show="activeTab === 'log'"
+          class="absolute inset-0 overflow-y-auto overscroll-none"
+        >
+          <LogView />
+        </div>
+        <div
+          v-show="activeTab === 'progress'"
+          class="absolute inset-0 overflow-y-auto overscroll-none"
+        >
+          <DashboardView />
+        </div>
+        <div
+          v-show="activeTab === 'profile'"
+          class="absolute inset-0 overflow-y-auto overscroll-none"
+        >
+          <ProfileView />
+        </div>
+      </div>
+
+      <nav
+        class="flex border-t border-gray-200 bg-white shrink-0"
+        style="padding-bottom: env(safe-area-inset-bottom)"
+      >
+        <button
+          class="flex-1 flex flex-col items-center justify-center py-3 gap-1 transition-colors"
+          :class="activeTab === 'log' ? 'text-black' : 'text-gray-400'"
+          @click="activeTab = 'log'"
+        >
+          <IcnLog class="w-5 h-5" />
+          <span class="text-[10px] font-semibold uppercase tracking-widest">Log</span>
+        </button>
+        <button
+          class="flex-1 flex flex-col items-center justify-center py-3 gap-1 transition-colors"
+          :class="activeTab === 'progress' ? 'text-black' : 'text-gray-400'"
+          @click="activeTab = 'progress'"
+        >
+          <IcnProgress class="w-5 h-5" />
+          <span class="text-[10px] font-semibold uppercase tracking-widest">Progress</span>
+        </button>
+        <button
+          class="flex-1 flex flex-col items-center justify-center py-3 gap-1 transition-colors"
+          :class="activeTab === 'profile' ? 'text-black' : 'text-gray-400'"
+          @click="activeTab = 'profile'"
+        >
+          <IcnProfile class="w-5 h-5" />
+          <span class="text-[10px] font-semibold uppercase tracking-widest">Profile</span>
+        </button>
+      </nav>
+    </template>
   </div>
 </template>

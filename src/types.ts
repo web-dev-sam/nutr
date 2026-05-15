@@ -1,41 +1,42 @@
-export type SavedFoodEntry = {
+export type FoodEntry = {
   name: string
   amountEaten: number
   proteinPer100g: number
   kcalPer100g?: number
-  saturatedFatsPer100g?: number
-  sugarsPer100g?: number
   fiberPer100g?: number
-  saltPer100g?: number
   date: string
-  isMilkMode?: boolean
-  isGrouped?: boolean
-  isGroup?: boolean
-  groupedItemIds?: string[]
-  cost?: number
-  costAmount?: number
+  // Container mode (REQ-41–48):
+  containerStart?: number
+  containerEnd?: number
+  startAutoFilled?: boolean
+  // Portion entry (REQ-30):
+  groupId?: string
+  percentage?: number
 }
 
-export type EditMode = 'save' | 'edit' | 'group' | 'profile'
+export type UserProfile = {
+  weight: string
+  height: string
+  age: string
+  gender: number
+  activity: number
+  goal: number
+}
 
-export type FoodSuggestion = {
+export type NutritionData = {
   name: string
-  amount: number
-  isMilkMode: boolean
+  brand?: string
   proteinPer100g: number
-  saturatedFatsPer100g?: number
-  sugarsPer100g?: number
   kcalPer100g?: number
   fiberPer100g?: number
-  saltPer100g?: number
-  cost?: number
-  costAmount?: number
 }
 
-export const BAD_STAT = {
-  SUGARS: 'sugars',
-  SATURATED_FATS: 'saturatedFats',
-  SALT: 'salt',
-  FIBER: 'fiber',
-} as const
-export type BadStat = (typeof BAD_STAT)[keyof typeof BAD_STAT]
+export type FoodGroup = {
+  id: string
+  name: string
+  proteinPer100g: number
+  kcalPer100g?: number
+  fiberPer100g?: number
+  totalWeight: number
+  createdAt: number
+}
