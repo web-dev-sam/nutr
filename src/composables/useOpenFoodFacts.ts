@@ -1,6 +1,7 @@
 import { ref } from 'vue'
 import { useLocalStorage } from '@vueuse/core'
 import type { NutritionData } from '../types'
+import { roundGrams } from '@/utils/math'
 
 type CacheEntry = { data: NutritionData; cachedAt: number }
 
@@ -29,15 +30,12 @@ export function useOpenFoodFacts() {
       const { product } = data
       const n = product.nutriments ?? {}
 
-      const round2 = (v: number) => Math.round(v * 100) / 100
-
       const result: NutritionData = {
         name: product.product_name || 'Unknown',
         brand: product.brands || undefined,
-        proteinPer100g: round2(n['proteins_100g'] ?? 0),
+        proteinPer100g: roundGrams(n['proteins_100g'] ?? 0),
         kcalPer100g: n['energy-kcal_100g'] != null ? Math.round(n['energy-kcal_100g']) : undefined,
-        fiberPer100g: n['fiber_100g'] != null ? round2(n['fiber_100g']) : undefined,
-        saltPer100g: n['salt_100g'] != null ? round2(n['salt_100g']) : undefined,
+        fiberPer100g: n['fiber_100g'] != null ? roundGrams(n['fiber_100g']) : undefined,
       }
 
       barcodeCache.value[barcode] = { data: result, cachedAt: Date.now() }
