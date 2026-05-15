@@ -17,7 +17,7 @@ const classes = computed(() => {
   const isLg = props.size === 'lg'
   const variantClasses: Record<string, string> = {
     default: isLg
-      ? 'border-2 border-gray-300 text-gray-500 active:bg-gray-100'
+      ? 'border border-gray-300 text-gray-500 active:bg-gray-100'
       : 'border border-gray-300 active:bg-gray-100 disabled:border-gray-200 disabled:text-gray-300 disabled:cursor-not-allowed',
     primary: isLg
       ? 'border border-black active:opacity-70'

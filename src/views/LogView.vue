@@ -173,7 +173,7 @@ const summaryFiber = computed(() => {
       />
 
       <!-- Summary -->
-      <div class="px-5 py-3 border-b border-gray-100">
+      <div class="px-5 py-3">
         <div class="text-[10px] font-semibold uppercase tracking-widest text-gray-400 mb-2">Summary</div>
         <div class="flex items-baseline gap-5">
           <div class="flex items-baseline gap-1">
@@ -192,7 +192,7 @@ const summaryFiber = computed(() => {
       </div>
 
       <!-- Selection toolbar -->
-      <div v-if="selectionMode" class="flex items-center px-5 py-3 bg-gray-50 border-b border-gray-200">
+      <div v-if="selectionMode" class="flex items-center px-5 py-3 bg-gray-100 border-b border-gray-200">
         <span class="text-sm text-gray-500">{{ selectedIds.length }} selected</span>
         <div class="flex gap-2 ml-auto">
           <AppButton v-if="canCreateGroup" size="sm" @click="startGroupCreation">
@@ -205,7 +205,7 @@ const summaryFiber = computed(() => {
       </div>
 
       <!-- Food items -->
-      <div class="mt-1">
+      <div class="mt-1 border-t border-gray-100">
         <FoodItem
           v-for="[id, entry] in todaysEntries"
           :key="id"
@@ -244,10 +244,10 @@ const summaryFiber = computed(() => {
 
     <!-- Action bar (pinned, same pattern as nav) -->
     <div class="shrink-0 border-t border-gray-100 px-5 py-3 flex gap-3">
-      <OutlineButton variant="primary" size="lg" class="flex-1" @click="openAdd">
+      <AppButton size="lg" class="flex-1" @click="openAdd">
         <IcnPlus class="w-4 h-4" />
         Add Entry
-      </OutlineButton>
+      </AppButton>
       <OutlineButton
         v-if="!selectionMode && todaysEntries.length >= 2"
         size="lg"

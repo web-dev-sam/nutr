@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import IcnCalendar from '~icons/lucide/calendar'
 import IcnChevLeft from '~icons/lucide/chevron-left'
 import IcnChevRight from '~icons/lucide/chevron-right'
 
@@ -14,7 +13,6 @@ const emit = defineEmits<{ prev: []; next: []; today: [] }>()
 <template>
   <div class="flex items-center justify-between pt-12 pb-4">
     <div class="flex items-center gap-2">
-      <IcnCalendar class="w-4 h-4 text-gray-400" />
       <h1
         class="text-xl font-black cursor-pointer"
         :class="!isToday && 'text-gray-600'"

@@ -178,7 +178,7 @@ const suggestions = computed(() => {
     }))
     .sort((a, b) => rankOf(a.name) - rankOf(b.name) || (b.date ?? '').localeCompare(a.date ?? ''))
 
-  const pastKeys = new Set([...pastMap.keys()])
+  const pastKeys = new Set(pastMap.keys())
 
   const db: Sug[] = Object.entries(FOODS)
     .filter(([n]) => n.toLowerCase().includes(q) && !pastKeys.has(n.toLowerCase()))
@@ -314,7 +314,7 @@ function submit() {
             <button
               v-for="s in suggestions"
               :key="s.name"
-              class="w-full text-left px-4 py-2.5 border-b border-gray-100 last:border-0 active:bg-gray-50"
+              class="w-full text-left px-4 py-2.5 border-b border-gray-100 last:border-0 active:bg-gray-100"
               @mousedown.prevent="applySuggestion(s)"
             >
               <div class="text-sm font-medium truncate">{{ s.name }}</div>

@@ -38,7 +38,7 @@ const kcal = () => (nutrients.value.kcal != null ? Math.round(nutrients.value.kc
   <div
     class="px-5 py-4 border-b border-gray-100 cursor-pointer"
     :class="[
-      isOpenContainer ? 'bg-amber-50' : active ? 'bg-gray-50' : 'active:bg-gray-50',
+      isOpenContainer ? 'bg-amber-50' : active ? 'bg-gray-100' : 'active:bg-gray-100',
       selectionMode && !selectable && 'opacity-40',
     ]"
     @click="selectionMode ? (selectable && emit('toggleSelect')) : emit('activate')"
@@ -46,7 +46,7 @@ const kcal = () => (nutrients.value.kcal != null ? Math.round(nutrients.value.kc
     <div class="flex items-start gap-3">
       <div
         v-if="selectionMode"
-        class="mt-0.5 w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors"
+        class="mt-0.5 w-5 h-5 rounded-full border flex items-center justify-center shrink-0 transition-colors"
         :class="selected && selectable ? 'bg-black border-black' : 'border-gray-300'"
       >
         <IcnCheck v-if="selected && selectable" class="w-3 h-3 text-white" />

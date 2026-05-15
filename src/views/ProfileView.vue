@@ -96,7 +96,7 @@ function setFiberGoal(e: Event) {
       max-label="Bulking"
     />
 
-    <div class="bg-gray-50 p-4 mb-8">
+    <div class="bg-gray-100 p-4 mb-8">
       <FormLabel class="mb-1">Daily Energy Expenditure</FormLabel>
       <div class="flex items-baseline gap-1">
         <span class="text-3xl font-black">{{ tdee.toLocaleString() }}</span>

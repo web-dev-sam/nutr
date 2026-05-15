@@ -7,7 +7,7 @@ withDefaults(defineProps<{
 
 <template>
   <button
-    class="bg-black text-white font-bold uppercase tracking-widest active:opacity-80 disabled:opacity-30 transition-opacity focus-visible:outline-none"
+    class="flex items-center justify-center gap-2 bg-black text-white font-bold uppercase tracking-widest active:opacity-80 disabled:opacity-30 transition-opacity focus-visible:outline-none"
     :class="[
       size === 'sm' && 'px-3 py-2 text-xs',
       size === 'md' && 'w-full py-3 text-sm',
