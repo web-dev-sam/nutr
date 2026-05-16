@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- White background -->
-  <rect width="512" height="512" fill="white"/>
-  <!-- Two upward-pointing black triangles -->
-  <!-- Left triangle, centered in left half of safe zone -->
-  <polygon points="112,320 246,320 179,192" fill="black"/>
-  <!-- Right triangle, centered in right half of safe zone -->
-  <polygon points="266,320 400,320 333,192" fill="black"/>
-</svg>
