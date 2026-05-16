@@ -4,7 +4,6 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 
 const supabaseUrl = useLocalStorage<string>('nutr-supabase-url', '')
 const supabaseAnonKey = useLocalStorage<string>('nutr-supabase-anon-key', '')
-const deviceId = useLocalStorage<string>('nutr-device-id', () => crypto.randomUUID())
 
 let _client: SupabaseClient | null = null
 let _builtUrl = ''
@@ -24,5 +23,5 @@ function getClient(): SupabaseClient | null {
 }
 
 export function useSupabase() {
-  return { supabaseUrl, supabaseAnonKey, deviceId, isConfigured, getClient }
+  return { supabaseUrl, supabaseAnonKey, isConfigured, getClient }
 }

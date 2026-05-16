@@ -1,10 +1,9 @@
 -- Nutr — initial schema
 -- Run this in your Supabase project: SQL Editor → New query → paste → Run
 
--- ── user settings (singleton row, id = 'default') ────────────────────────────
+-- ── user settings (singleton row) ────────────────────────────────────────────
 CREATE TABLE IF NOT EXISTS user_settings (
   id                    TEXT        PRIMARY KEY DEFAULT 'default',
-  device_id             UUID,
   weight                TEXT,
   height                TEXT,
   age                   TEXT,
@@ -19,7 +18,6 @@ CREATE TABLE IF NOT EXISTS user_settings (
 -- ── food log entries ─────────────────────────────────────────────────────────
 CREATE TABLE IF NOT EXISTS food_entries (
   id                TEXT        PRIMARY KEY,
-  device_id         UUID,
   date              DATE        NOT NULL,
   name              TEXT        NOT NULL,
   amount_eaten      FLOAT       NOT NULL,
@@ -39,7 +37,6 @@ CREATE INDEX IF NOT EXISTS food_entries_date ON food_entries (date);
 -- ── food groups (batch/recipe objects) ───────────────────────────────────────
 CREATE TABLE IF NOT EXISTS food_groups (
   id              TEXT   PRIMARY KEY,
-  device_id       UUID,
   name            TEXT   NOT NULL,
   protein_per100g FLOAT  NOT NULL,
   kcal_per100g    FLOAT,

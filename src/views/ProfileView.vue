@@ -55,7 +55,7 @@ function setFiberGoal(e: Event) {
 }
 
 // ── Supabase advanced section ────────────────────────────────────────────────
-const { supabaseUrl, supabaseAnonKey, deviceId, isConfigured } = useSupabase()
+const { supabaseUrl, supabaseAnonKey, isConfigured } = useSupabase()
 const { syncStatus, syncError, lastSync, pushAllToRemote, pullAllFromRemote } = useSupabaseSync()
 const advancedOpen = ref(false)
 
@@ -217,11 +217,6 @@ const syncLabel = computed(() => {
           </div>
         </div>
 
-        <!-- Device ID (read-only info) -->
-        <div>
-          <FormLabel class="mb-1">Device ID</FormLabel>
-          <p class="text-[10px] text-gray-300 break-all font-mono">{{ deviceId }}</p>
-        </div>
       </div>
     </div>
   </div>

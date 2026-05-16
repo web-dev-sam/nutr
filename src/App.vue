@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { useProfile } from '@/composables/useProfile'
+import { useSupabase } from '@/composables/useSupabase'
 import { useSupabaseSync } from '@/composables/useSupabaseSync'
 import OnboardingView from '@/views/OnboardingView.vue'
 import LogView from '@/views/LogView.vue'
@@ -9,15 +10,17 @@ import ProfileView from '@/views/ProfileView.vue'
 import IcnLog from '~icons/lucide/square-plus'
 import IcnProgress from '~icons/lucide/chart-bar'
 import IcnProfile from '~icons/lucide/user'
+import IcnRefresh from '~icons/lucide/refresh-cw'
 
 const { hasProfile } = useProfile()
+const { isConfigured } = useSupabase()
 type Tab = 'log' | 'progress' | 'profile'
 const activeTab = ref<Tab>('log')
 
-const { startWatching, pullFromRemote } = useSupabaseSync()
+const { startWatching, flushAndPull, syncStatus } = useSupabaseSync()
 onMounted(() => {
   startWatching()
-  pullFromRemote()
+  if (isConfigured.value) flushAndPull()
 })
 </script>
 
@@ -44,6 +47,19 @@ onMounted(() => {
         >
           <ProfileView />
         </div>
+
+        <button
+          v-if="isConfigured"
+          class="absolute top-4 right-4 z-50 p-1.5 transition-colors"
+          :class="{
+            'text-gray-300 hover:text-gray-500': syncStatus !== 'syncing' && syncStatus !== 'error',
+            'text-blue-400 animate-spin': syncStatus === 'syncing',
+            'text-red-400 hover:text-red-500': syncStatus === 'error',
+          }"
+          @click="flushAndPull"
+        >
+          <IcnRefresh class="w-4 h-4" />
+        </button>
       </div>
 
       <nav
