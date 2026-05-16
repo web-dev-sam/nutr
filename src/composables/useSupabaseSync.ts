@@ -194,6 +194,7 @@ export function useSupabaseSync() {
         fiberGoal.value = s.fiber_goal ?? 25
       }
 
+      syncQueue.value = []
       // nextTick flushes watchers while isPulling is still true, preventing
       // the pulled data from being dispatched back to remote.
       await nextTick()
