@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useProfile } from '@/composables/useProfile'
+import { useSupabaseSync } from '@/composables/useSupabaseSync'
 import OnboardingView from '@/views/OnboardingView.vue'
 import LogView from '@/views/LogView.vue'
 import DashboardView from '@/views/DashboardView.vue'
@@ -12,6 +13,12 @@ import IcnProfile from '~icons/lucide/user'
 const { hasProfile } = useProfile()
 type Tab = 'log' | 'progress' | 'profile'
 const activeTab = ref<Tab>('log')
+
+const { startWatching, pullFromRemote } = useSupabaseSync()
+onMounted(() => {
+  startWatching()
+  pullFromRemote()
+})
 </script>
 
 <template>

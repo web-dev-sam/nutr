@@ -60,6 +60,7 @@ const showScanner = ref(false)
 const suggestionsOpen = ref(false)
 const containerMode = ref(false)
 const startAutoFilled = ref(false)
+const lastAmountAutoFilled = ref(false)
 const scanError = ref<string | null>(null)
 const containerError = ref<string | null>(null)
 
@@ -98,6 +99,7 @@ watch(
       fiberPer100g.value = ''
       containerMode.value = false
       startAutoFilled.value = false
+      lastAmountAutoFilled.value = false
     }
   },
   { immediate: true },
@@ -122,14 +124,30 @@ watch(
 
 // REQ-46: auto-fill start weight from last closed container when name matches
 watch([name, containerMode], ([n, cm]) => {
-  if (!cm || isClosingContainer.value || props.editingEntry?.containerStart != null) return
-  const last = getLastClosedContainer(n.trim())
-  if (last?.containerEnd != null) {
-    amountStr.value = String(last.containerEnd)
-    startAutoFilled.value = true
-  } else if (startAutoFilled.value) {
+  if (cm) {
+    if (isClosingContainer.value || props.editingEntry?.containerStart != null) return
+    const last = getLastClosedContainer(n.trim())
+    if (last?.containerEnd != null) {
+      amountStr.value = String(last.containerEnd)
+      startAutoFilled.value = true
+    } else if (startAutoFilled.value) {
+      amountStr.value = '100'
+      startAutoFilled.value = false
+    }
+    return
+  }
+  // Regular mode: pre-fill amount from last non-container entry with same name
+  if (props.editingEntry) return
+  const nl = n.trim().toLowerCase()
+  const last = allEntries.value
+    .filter((e) => e.name.toLowerCase() === nl && e.containerStart == null)
+    .sort((a, b) => b.date.localeCompare(a.date))[0]
+  if (last) {
+    amountStr.value = String(last.amountEaten)
+    lastAmountAutoFilled.value = true
+  } else if (lastAmountAutoFilled.value) {
     amountStr.value = '100'
-    startAutoFilled.value = false
+    lastAmountAutoFilled.value = false
   }
 })
 
@@ -337,14 +355,16 @@ function submit() {
           <FormInput
             v-model="amountStr"
             class="w-full"
-            inputmode="decimal"
             :placeholder="isClosingContainer ? 'End weight' : '100'"
             :autofocus="isReadonlyFields"
-            @input="startAutoFilled = false"
+            @input="startAutoFilled = false; lastAmountAutoFilled = false"
           />
           <div class="flex items-center justify-between mt-1.5">
             <span v-if="!isClosingContainer && startAutoFilled" class="text-[10px] text-amber-600 font-medium">
               Auto-filled from last container
+            </span>
+            <span v-else-if="!isClosingContainer && lastAmountAutoFilled" class="text-[10px] text-gray-400 font-medium">
+              From last entry
             </span>
             <span v-else-if="!isClosingContainer" class="text-[10px] text-gray-400">Supports math (e.g. 50 + 25)</span>
             <span v-if="isClosingContainer && editingEntry?.containerStart && amountStr" class="text-[10px] text-gray-500">

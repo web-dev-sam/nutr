@@ -1,9 +1,12 @@
 <script setup lang="ts">
-import { reactive, watch, computed } from 'vue'
+import { reactive, watch, computed, ref } from 'vue'
 import { useProfile } from '@/composables/useProfile'
+import { useSupabase } from '@/composables/useSupabase'
+import { useSupabaseSync } from '@/composables/useSupabaseSync'
 import FormLabel from '@/components/ui/FormLabel.vue'
 import FormInput from '@/components/ui/FormInput.vue'
 import LabeledSlider from '@/components/ui/LabeledSlider.vue'
+import HoldDeleteButton from '@/components/ui/HoldDeleteButton.vue'
 
 const {
   profile,
@@ -50,6 +53,21 @@ function setFiberGoal(e: Event) {
   const val = parseInt((e.target as HTMLInputElement).value)
   if (!isNaN(val) && val > 0) fiberGoal.value = val
 }
+
+// ── Supabase advanced section ────────────────────────────────────────────────
+const { supabaseUrl, supabaseAnonKey, deviceId, isConfigured } = useSupabase()
+const { syncStatus, syncError, lastSync, pushAllToRemote } = useSupabaseSync()
+const advancedOpen = ref(false)
+
+const syncLabel = computed(() => {
+  if (syncStatus.value === 'syncing') return 'Syncing…'
+  if (syncStatus.value === 'error') return `Error: ${syncError.value}`
+  if (syncStatus.value === 'ok' && lastSync.value) {
+    const mins = Math.round((Date.now() - lastSync.value.getTime()) / 60000)
+    return mins < 1 ? 'Synced just now' : `Synced ${mins}m ago`
+  }
+  return isConfigured.value ? 'Connected' : 'Not configured'
+})
 </script>
 
 <template>
@@ -138,6 +156,65 @@ function setFiberGoal(e: Event) {
             class="w-16 text-right border-b-2 border-black text-xl font-bold outline-none bg-transparent pb-0.5"
           />
           <span class="text-sm text-gray-400">g</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Advanced / Supabase sync -->
+    <div class="border-t border-gray-100 pt-6">
+      <button
+        class="flex items-center justify-between w-full text-left mb-4"
+        @click="advancedOpen = !advancedOpen"
+      >
+        <FormLabel class="pointer-events-none">Advanced</FormLabel>
+        <span class="text-xs text-gray-400 transition-transform" :class="advancedOpen ? 'rotate-90' : ''">▶</span>
+      </button>
+
+      <div v-if="advancedOpen" class="space-y-5">
+        <!-- Instructions -->
+        <p class="text-xs text-gray-400 leading-relaxed">
+          Connect your own Supabase project for cloud backup and multi-device sync.
+          Run <code class="bg-gray-100 px-1">supabase/migrations/001_initial.sql</code> first.
+        </p>
+
+        <div>
+          <FormLabel class="mb-1">Supabase URL</FormLabel>
+          <FormInput
+            v-model="supabaseUrl"
+            variant="field"
+            class="w-full text-sm"
+            placeholder="https://xxxx.supabase.co"
+          />
+        </div>
+
+        <div>
+          <FormLabel class="mb-1">Anon Key</FormLabel>
+          <input
+            :value="supabaseAnonKey"
+            type="password"
+            autocomplete="off"
+            placeholder="eyJ…"
+            class="w-full outline-none bg-transparent border-b-2 border-black pb-1 text-xl font-bold placeholder-gray-200"
+            @input="supabaseAnonKey = ($event.target as HTMLInputElement).value"
+          />
+        </div>
+
+        <!-- Status + actions -->
+        <div class="flex items-center justify-between gap-3">
+          <span
+            class="text-xs font-medium"
+            :class="syncStatus === 'error' ? 'text-red-500' : 'text-gray-400'"
+          >{{ syncLabel }}</span>
+          <HoldDeleteButton
+            :disabled="!isConfigured || syncStatus === 'syncing'"
+            @delete="pushAllToRemote"
+          >Push All Data</HoldDeleteButton>
+        </div>
+
+        <!-- Device ID (read-only info) -->
+        <div>
+          <FormLabel class="mb-1">Device ID</FormLabel>
+          <p class="text-[10px] text-gray-300 break-all font-mono">{{ deviceId }}</p>
         </div>
       </div>
     </div>
