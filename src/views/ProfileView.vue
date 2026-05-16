@@ -122,7 +122,7 @@ const syncLabel = computed(() => {
       </div>
     </div>
 
-    <div class="border-t border-gray-100 pt-6">
+    <div class="border-t border-gray-100 py-6">
       <FormLabel class="mb-4">Goals</FormLabel>
 
       <div class="flex items-center justify-between mb-5">
