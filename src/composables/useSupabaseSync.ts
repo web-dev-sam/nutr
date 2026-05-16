@@ -57,7 +57,7 @@ export function useSupabaseSync() {
   async function deleteEntry(id: string) {
     const client = getClient()
     if (!client) return
-    await client.from('food_entries').delete().eq('id', id).eq('device_id', deviceId.value)
+    await client.from('food_entries').delete().eq('id', id)
   }
 
   // ── group upsert/delete ────────────────────────────────────────────────────
@@ -80,7 +80,7 @@ export function useSupabaseSync() {
   async function deleteGroup(id: string) {
     const client = getClient()
     if (!client) return
-    await client.from('food_groups').delete().eq('id', id).eq('device_id', deviceId.value)
+    await client.from('food_groups').delete().eq('id', id)
   }
 
   // ── settings upsert ────────────────────────────────────────────────────────
@@ -89,6 +89,7 @@ export function useSupabaseSync() {
     const client = getClient()
     if (!client || !profile.value) return
     await client.from('user_settings').upsert({
+      id: 'default',
       device_id: deviceId.value,
       weight: profile.value.weight,
       height: profile.value.height,
@@ -115,9 +116,9 @@ export function useSupabaseSync() {
 
     try {
       const [entriesRes, groupsRes, settingsRes] = await Promise.all([
-        client.from('food_entries').select('*').eq('device_id', deviceId.value),
-        client.from('food_groups').select('*').eq('device_id', deviceId.value),
-        client.from('user_settings').select('*').eq('device_id', deviceId.value).maybeSingle(),
+        client.from('food_entries').select('*'),
+        client.from('food_groups').select('*'),
+        client.from('user_settings').select('*').eq('id', 'default').maybeSingle(),
       ])
 
       foodStore.value = {}
@@ -196,8 +197,8 @@ export function useSupabaseSync() {
 
     try {
       const [entriesRes, groupsRes] = await Promise.all([
-        client.from('food_entries').select('*').eq('device_id', deviceId.value),
-        client.from('food_groups').select('*').eq('device_id', deviceId.value),
+        client.from('food_entries').select('*'),
+        client.from('food_groups').select('*'),
       ])
 
       if (entriesRes.data) {
@@ -284,11 +285,11 @@ export function useSupabaseSync() {
     syncError.value = null
 
     try {
-      // Clear all existing remote data for this device first
+      // Clear all remote data before replacing with local
       await Promise.all([
-        client.from('food_entries').delete().eq('device_id', deviceId.value),
-        client.from('food_groups').delete().eq('device_id', deviceId.value),
-        client.from('user_settings').delete().eq('device_id', deviceId.value),
+        client.from('food_entries').delete().neq('id', ''),
+        client.from('food_groups').delete().neq('id', ''),
+        client.from('user_settings').delete().eq('id', 'default'),
       ])
 
       await client.from('food_entries').insert(entryRows)

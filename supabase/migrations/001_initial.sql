@@ -1,9 +1,10 @@
 -- Nutr — initial schema
 -- Run this in your Supabase project: SQL Editor → New query → paste → Run
 
--- ── user settings (one row per device installation) ─────────────────────────
+-- ── user settings (singleton row, id = 'default') ────────────────────────────
 CREATE TABLE IF NOT EXISTS user_settings (
-  device_id             UUID        PRIMARY KEY,
+  id                    TEXT        PRIMARY KEY DEFAULT 'default',
+  device_id             UUID,
   weight                TEXT,
   height                TEXT,
   age                   TEXT,
@@ -17,36 +18,34 @@ CREATE TABLE IF NOT EXISTS user_settings (
 
 -- ── food log entries ─────────────────────────────────────────────────────────
 CREATE TABLE IF NOT EXISTS food_entries (
-  id               TEXT        NOT NULL,
-  device_id        UUID        NOT NULL,
-  date             DATE        NOT NULL,
-  name             TEXT        NOT NULL,
-  amount_eaten     FLOAT       NOT NULL,
-  protein_per100g  FLOAT       NOT NULL,
-  kcal_per100g     FLOAT,
-  fiber_per100g    FLOAT,
-  container_start  FLOAT,
-  container_end    FLOAT,
+  id                TEXT        PRIMARY KEY,
+  device_id         UUID,
+  date              DATE        NOT NULL,
+  name              TEXT        NOT NULL,
+  amount_eaten      FLOAT       NOT NULL,
+  protein_per100g   FLOAT       NOT NULL,
+  kcal_per100g      FLOAT,
+  fiber_per100g     FLOAT,
+  container_start   FLOAT,
+  container_end     FLOAT,
   start_auto_filled BOOLEAN,
-  group_id         TEXT,
-  percentage       FLOAT,
-  created_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  PRIMARY KEY (id, device_id)
+  group_id          TEXT,
+  percentage        FLOAT,
+  created_at        TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE INDEX IF NOT EXISTS food_entries_device_date ON food_entries (device_id, date);
+CREATE INDEX IF NOT EXISTS food_entries_date ON food_entries (date);
 
 -- ── food groups (batch/recipe objects) ───────────────────────────────────────
 CREATE TABLE IF NOT EXISTS food_groups (
-  id              TEXT   NOT NULL,
-  device_id       UUID   NOT NULL,
+  id              TEXT   PRIMARY KEY,
+  device_id       UUID,
   name            TEXT   NOT NULL,
   protein_per100g FLOAT  NOT NULL,
   kcal_per100g    FLOAT,
   fiber_per100g   FLOAT,
   total_weight    FLOAT  NOT NULL,
-  created_at_ms   BIGINT NOT NULL,
-  PRIMARY KEY (id, device_id)
+  created_at_ms   BIGINT NOT NULL
 );
 
 -- ── Row Level Security ───────────────────────────────────────────────────────
