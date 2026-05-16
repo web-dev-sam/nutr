@@ -102,6 +102,87 @@ export function useSupabaseSync() {
     })
   }
 
+  // ── remote → local (overwrite: clears local first) ───────────────────────
+
+  async function pullAllFromRemote() {
+    if (!isConfigured.value) return
+    const client = getClient()
+    if (!client) return
+
+    isPulling = true
+    syncStatus.value = 'syncing'
+    syncError.value = null
+
+    try {
+      const [entriesRes, groupsRes, settingsRes] = await Promise.all([
+        client.from('food_entries').select('*').eq('device_id', deviceId.value),
+        client.from('food_groups').select('*').eq('device_id', deviceId.value),
+        client.from('user_settings').select('*').eq('device_id', deviceId.value).maybeSingle(),
+      ])
+
+      foodStore.value = {}
+      groupStore.value = {}
+
+      if (entriesRes.data) {
+        for (const row of entriesRes.data) {
+          const dateStr: string =
+            typeof row.date === 'string' ? row.date.slice(0, 10) : String(row.date)
+          if (!foodStore.value[dateStr]) foodStore.value[dateStr] = {}
+          foodStore.value[dateStr][row.id] = {
+            name: row.name,
+            amountEaten: row.amount_eaten,
+            proteinPer100g: row.protein_per100g,
+            kcalPer100g: row.kcal_per100g ?? undefined,
+            fiberPer100g: row.fiber_per100g ?? undefined,
+            date: dateStr,
+            containerStart: row.container_start ?? undefined,
+            containerEnd: row.container_end ?? undefined,
+            startAutoFilled: row.start_auto_filled ?? undefined,
+            groupId: row.group_id ?? undefined,
+            percentage: row.percentage ?? undefined,
+          }
+        }
+      }
+
+      if (groupsRes.data) {
+        for (const row of groupsRes.data) {
+          groupStore.value[row.id] = {
+            id: row.id,
+            name: row.name,
+            proteinPer100g: row.protein_per100g,
+            kcalPer100g: row.kcal_per100g ?? undefined,
+            fiberPer100g: row.fiber_per100g ?? undefined,
+            totalWeight: row.total_weight,
+            createdAt: row.created_at_ms,
+          }
+        }
+      }
+
+      if (settingsRes.data) {
+        const s = settingsRes.data
+        profile.value = {
+          weight: s.weight,
+          height: s.height,
+          age: s.age,
+          gender: s.gender,
+          activity: s.activity,
+          goal: s.goal,
+        }
+        proteinGoalOverride.value = s.protein_goal_override ?? null
+        fiberGoal.value = s.fiber_goal ?? 25
+      }
+
+      await nextTick()
+      syncStatus.value = 'ok'
+      lastSync.value = new Date()
+    } catch (e) {
+      syncStatus.value = 'error'
+      syncError.value = e instanceof Error ? e.message : String(e)
+    } finally {
+      isPulling = false
+    }
+  }
+
   // ── remote → local (startup merge, local wins on conflict) ─────────────────
 
   async function pullFromRemote() {
@@ -293,6 +374,7 @@ export function useSupabaseSync() {
     syncError,
     lastSync,
     pullFromRemote,
+    pullAllFromRemote,
     pushAllToRemote,
     startWatching,
   }

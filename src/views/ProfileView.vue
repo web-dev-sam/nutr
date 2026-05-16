@@ -56,7 +56,7 @@ function setFiberGoal(e: Event) {
 
 // ── Supabase advanced section ────────────────────────────────────────────────
 const { supabaseUrl, supabaseAnonKey, deviceId, isConfigured } = useSupabase()
-const { syncStatus, syncError, lastSync, pushAllToRemote } = useSupabaseSync()
+const { syncStatus, syncError, lastSync, pushAllToRemote, pullAllFromRemote } = useSupabaseSync()
 const advancedOpen = ref(false)
 
 const syncLabel = computed(() => {
@@ -200,15 +200,21 @@ const syncLabel = computed(() => {
         </div>
 
         <!-- Status + actions -->
-        <div class="flex items-center justify-between gap-3">
+        <div class="space-y-2">
           <span
             class="text-xs font-medium"
             :class="syncStatus === 'error' ? 'text-red-500' : 'text-gray-400'"
           >{{ syncLabel }}</span>
-          <HoldDeleteButton
-            :disabled="!isConfigured || syncStatus === 'syncing'"
-            @delete="pushAllToRemote"
-          >Push All Data</HoldDeleteButton>
+          <div class="flex justify-between gap-2">
+            <HoldDeleteButton
+              :disabled="!isConfigured || syncStatus === 'syncing'"
+              @delete="pushAllToRemote"
+            >Push All Data</HoldDeleteButton>
+            <HoldDeleteButton
+              :disabled="!isConfigured || syncStatus === 'syncing'"
+              @delete="pullAllFromRemote"
+            >Pull All Data</HoldDeleteButton>
+          </div>
         </div>
 
         <!-- Device ID (read-only info) -->
