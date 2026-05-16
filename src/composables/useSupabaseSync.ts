@@ -93,19 +93,19 @@ export function useSupabaseSync() {
     if (!client) return
     switch (op.type) {
       case 'upsertEntry':
-        await client.from('food_entries').upsert(entryRow(op.id, op.entry))
+        await client.from('food_entries').upsert(entryRow(op.id, op.entry)).throwOnError()
         break
       case 'deleteEntry':
-        await client.from('food_entries').delete().eq('id', op.id)
+        await client.from('food_entries').delete().eq('id', op.id).throwOnError()
         break
       case 'upsertGroup':
-        await client.from('food_groups').upsert(groupRow(op.id, op.group))
+        await client.from('food_groups').upsert(groupRow(op.id, op.group)).throwOnError()
         break
       case 'deleteGroup':
-        await client.from('food_groups').delete().eq('id', op.id)
+        await client.from('food_groups').delete().eq('id', op.id).throwOnError()
         break
       case 'upsertSettings':
-        await client.from('user_settings').upsert(settingsRow(op.profile, op.proteinGoalOverride, op.fiberGoal))
+        await client.from('user_settings').upsert(settingsRow(op.profile, op.proteinGoalOverride, op.fiberGoal)).throwOnError()
         break
     }
   }
@@ -138,9 +138,9 @@ export function useSupabaseSync() {
 
     try {
       const [entriesRes, groupsRes, settingsRes] = await Promise.all([
-        client.from('food_entries').select('*'),
-        client.from('food_groups').select('*'),
-        client.from('user_settings').select('*').maybeSingle(),
+        client.from('food_entries').select('*').throwOnError(),
+        client.from('food_groups').select('*').throwOnError(),
+        client.from('user_settings').select('*').maybeSingle().throwOnError(),
       ])
 
       foodStore.value = {}
@@ -242,23 +242,23 @@ export function useSupabaseSync() {
 
     try {
       await Promise.all([
-        client.from('food_entries').delete().neq('id', ''),
-        client.from('food_groups').delete().neq('id', ''),
-        client.from('user_settings').delete().eq('id', 'default'),
+        client.from('food_entries').delete().neq('id', '').throwOnError(),
+        client.from('food_groups').delete().neq('id', '').throwOnError(),
+        client.from('user_settings').delete().eq('id', 'default').throwOnError(),
       ])
 
       const entryRows = Object.values(foodStore.value).flatMap((day) =>
         Object.entries(day).map(([id, e]) => entryRow(id, e)),
       )
-      if (entryRows.length) await client.from('food_entries').insert(entryRows)
+      if (entryRows.length) await client.from('food_entries').insert(entryRows).throwOnError()
 
       const groupRows = Object.entries(groupStore.value).map(([id, g]) => groupRow(id, g))
-      if (groupRows.length) await client.from('food_groups').insert(groupRows)
+      if (groupRows.length) await client.from('food_groups').insert(groupRows).throwOnError()
 
       if (profile.value) {
         await client.from('user_settings').upsert(
           settingsRow(profile.value, proteinGoalOverride.value, fiberGoal.value),
-        )
+        ).throwOnError()
       }
 
       syncQueue.value = []
