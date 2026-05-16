@@ -25,7 +25,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="h-dvh flex flex-col bg-white select-none overflow-hidden">
+  <div class="mx-auto max-w-[600px] h-dvh flex flex-col bg-white select-none overflow-hidden">
     <OnboardingView v-if="!hasProfile" />
     <template v-else>
       <div class="flex-1 overflow-hidden relative">
