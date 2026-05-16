@@ -380,9 +380,9 @@ function submit() {
         <div>
           <FormLabel class="mb-2">Nutritional info (per 100g)</FormLabel>
           <div class="grid grid-cols-3 gap-4">
-            <NutrInput v-model="kcalPer100g" label="Cals" :readonly="isReadonlyFields" />
-            <NutrInput v-model="proteinPer100g" label="Pro (g)" :readonly="isReadonlyFields" />
-            <NutrInput v-model="fiberPer100g" label="Fib (g)" :readonly="isReadonlyFields" />
+            <NutrInput v-model="kcalPer100g" label="Cals (g) / 100g" :readonly="isReadonlyFields" />
+            <NutrInput v-model="proteinPer100g" label="Pro (g) / 100g" :readonly="isReadonlyFields" />
+            <NutrInput v-model="fiberPer100g" label="Fib (g) / 100g" :readonly="isReadonlyFields" />
           </div>
         </div>
 
