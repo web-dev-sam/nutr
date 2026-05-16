@@ -53,7 +53,7 @@ const r = (n: number) => Math.round(n)
           Fiber
         </span>
       </div>
-      <ProgressBar :pct="fiberPct" color="bg-accent" />
+      <ProgressBar :pct="fiberPct" />
       <div class="flex justify-end mt-1.5">
         <span class="text-[10px] font-medium text-gray-400">Goal: {{ fiberGoal }}g</span>
       </div>
