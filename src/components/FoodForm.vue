@@ -2,6 +2,7 @@
 import { ref, computed, watch } from 'vue'
 import { useOpenFoodFacts } from '@/composables/useOpenFoodFacts'
 import { useFoodEntries } from '@/composables/useFoodEntries'
+import { useProfile } from '@/composables/useProfile'
 import { calcMathExpr } from '@/utils/math'
 import { FOODS } from '@/utils/fooditems'
 import type { FoodEntry, NutritionData } from '@/types'
@@ -49,7 +50,8 @@ const emit = defineEmits<{
   close: []
 }>()
 
-const { allEntries, hasOpenContainer, getLastClosedContainer } = useFoodEntries()
+const { allEntries, hasOpenContainer, getLastClosedContainer, totalProtein, totalKcal, totalFiber } = useFoodEntries()
+const { tdee, proteinGoal, fiberGoal } = useProfile()
 
 const name = ref('')
 const amountStr = ref('100')
@@ -149,6 +151,32 @@ watch([name, containerMode], ([n, cm]) => {
     amountStr.value = '100'
     lastAmountAutoFilled.value = false
   }
+})
+
+const goalHintsText = computed(() => {
+  const hints = goalHints.value
+  if (hints.length === 0) return ''
+  const [first, ...rest] = hints
+  if (!first) return ''
+  let text = `You need ${first.grams}g to reach ${first.label} goals`
+  if (rest.length > 0)
+    text += ` (${rest.map((h) => `${h.grams}g for ${h.label}`).join(' and ')} goals)`
+  return text
+})
+
+const goalHints = computed(() => {
+  if (containerMode.value && !isClosingContainer.value) return []
+  const hints: { label: string; grams: number }[] = []
+  const protein = parseFloat(proteinPer100g.value)
+  const kcal = parseFloat(kcalPer100g.value)
+  const fiber = parseFloat(fiberPer100g.value)
+  if (protein > 0 && proteinGoal.value - totalProtein.value > 0)
+    hints.push({ label: 'PRO', grams: Math.round(((proteinGoal.value - totalProtein.value) / protein) * 100) })
+  if (kcal > 0 && tdee.value - totalKcal.value > 0)
+    hints.push({ label: 'KCAL', grams: Math.round(((tdee.value - totalKcal.value) / kcal) * 100) })
+  if (fiber > 0 && fiberGoal.value - totalFiber.value > 0)
+    hints.push({ label: 'FIB', grams: Math.round(((fiberGoal.value - totalFiber.value) / fiber) * 100) })
+  return hints
 })
 
 const amountLabel = computed(() => {
@@ -374,6 +402,7 @@ function submit() {
               = {{ amountResolved }}g
             </span>
           </div>
+          <div v-if="goalHintsText" class="mt-1 text-[10px] text-gray-400">{{ goalHintsText }}</div>
         </div>
 
         <!-- Nutritional info -->
