@@ -21,7 +21,19 @@ export function calcTDEE(bmr: number, activity: number): number {
   return Math.round(bmr * (1.2 + activity * 0.7))
 }
 
-export function calcProteinGoal(weight: number, age: number, goal: number, activity: number): number {
+// deficitRatio: (TDEE - calorieGoal) / TDEE, in [0,1]. Scales protein toward 3.1g/kg cap.
+export function calcProteinGoal(
+  weight: number,
+  age: number,
+  goal: number,
+  activity: number,
+  deficitRatio = 0,
+): number {
   const base = 1.0 + goal * 0.6 + activity * (0.4 + goal * 0.4)
-  return Math.round((age >= 65 ? base - 0.2 : base) * weight)
+  const baseRate = age >= 65 ? base - 0.2 : base
+  const maxRate = 3.1
+  const rate = deficitRatio > 0
+    ? Math.min(baseRate + deficitRatio * (maxRate - baseRate), maxRate)
+    : baseRate
+  return Math.round(rate * weight)
 }

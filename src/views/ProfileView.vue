@@ -14,6 +14,7 @@ const {
   proteinGoal,
   proteinGoalOverride,
   fiberGoal,
+  calorieGoal,
   calculatedProteinGoal,
   tdee,
 } = useProfile()
@@ -52,6 +53,11 @@ function setProteinGoal(e: Event) {
 function setFiberGoal(e: Event) {
   const val = parseInt((e.target as HTMLInputElement).value)
   if (!isNaN(val) && val > 0) fiberGoal.value = val
+}
+
+function setCalorieGoal(e: Event) {
+  const val = parseInt((e.target as HTMLInputElement).value)
+  calorieGoal.value = !isNaN(val) && val > 0 ? val : null
 }
 
 // ── Supabase advanced section ────────────────────────────────────────────────
@@ -124,6 +130,24 @@ const syncLabel = computed(() => {
 
     <div class="border-t border-gray-100 py-6">
       <FormLabel class="mb-4">Goals</FormLabel>
+
+      <div class="flex items-center justify-between mb-5">
+        <div>
+          <div class="text-sm font-semibold">Calories</div>
+          <div class="text-[10px] text-gray-400">TDEE: {{ tdee.toLocaleString() }}kcal</div>
+        </div>
+        <div class="flex items-baseline gap-1">
+          <input
+            type="number"
+            inputmode="numeric"
+            :value="calorieGoal ?? ''"
+            :placeholder="tdee.toLocaleString()"
+            @input="setCalorieGoal"
+            class="w-20 text-right border-b-2 border-black text-xl font-bold outline-none bg-transparent pb-0.5 placeholder:text-gray-300 placeholder:font-normal"
+          />
+          <span class="text-sm text-gray-400">kcal</span>
+        </div>
+      </div>
 
       <div class="flex items-center justify-between mb-5">
         <div>

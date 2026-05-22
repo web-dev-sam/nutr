@@ -16,6 +16,12 @@ const proteinGoalOverride = useLocalStorage<number | null>('nutr-protein-goal', 
   },
 })
 const fiberGoal = useLocalStorage<number>('nutr-fiber-goal', 25)
+const calorieGoal = useLocalStorage<number | null>('nutr-calorie-goal', null, {
+  serializer: {
+    read: (v) => { const n = Number.parseFloat(v); return Number.isNaN(n) ? null : n },
+    write: (v) => (v == null ? '' : String(v)),
+  },
+})
 
 export function useProfile() {
   const hasProfile = computed(() => profile.value !== null)
@@ -36,11 +42,16 @@ export function useProfile() {
   const calculatedProteinGoal = computed(() => {
     const p = profile.value
     if (!p) return 160
+    const cg = calorieGoal.value
+    const deficitRatio = (cg != null && cg < tdee.value)
+      ? Math.max(0, (tdee.value - cg) / tdee.value)
+      : 0
     return calcProteinGoal(
       parseFloat(p.weight) || 70,
       parseFloat(p.age) || 30,
       p.goal ?? 0.5,
       p.activity ?? 0.5,
+      deficitRatio,
     )
   })
 
@@ -50,5 +61,5 @@ export function useProfile() {
     profile.value = p
   }
 
-  return { profile, hasProfile, tdee, proteinGoal, proteinGoalOverride, fiberGoal, calculatedProteinGoal, saveProfile }
+  return { profile, hasProfile, tdee, proteinGoal, proteinGoalOverride, fiberGoal, calorieGoal, calculatedProteinGoal, saveProfile }
 }
