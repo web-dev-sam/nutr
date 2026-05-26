@@ -10,6 +10,7 @@
     "typescript": "^5"
   },
   "dependencies": {
+    "@nutr/shared": "workspace:*",
     "@effect/platform": "^0.96.1",
     "@effect/platform-bun": "^0.89.0",
     "@effect/sql-drizzle": "^0.50.0",

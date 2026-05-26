@@ -1,11 +1,11 @@
 {
   "name": "nutr",
-  "module": "index.ts",
   "type": "module",
   "private": true,
   "workspaces": [
     "backend/",
-    "frontend/"
+    "frontend/",
+    "shared/"
   ],
   "devDependencies": {
     "@types/bun": "latest"

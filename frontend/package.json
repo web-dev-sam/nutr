@@ -1,0 +1,8 @@
+{
+  "name": "@nutr/frontend",
+  "type": "module",
+  "private": true,
+  "dependencies": {
+    "@nutr/shared": "workspace:*"
+  }
+}

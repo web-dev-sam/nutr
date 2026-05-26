@@ -1,0 +1,10 @@
+{
+  "name": "@nutr/shared",
+  "module": "src/index.ts",
+  "type": "module",
+  "private": true,
+  "peerDependencies": {
+    "effect": "^3.21.2",
+    "@effect/platform": "^0.96.1"
+  }
+}
