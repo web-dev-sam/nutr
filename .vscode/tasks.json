@@ -2,22 +2,19 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": " ",
-      "detail": "LETS GOOO!!!",
+      "label": "Start Backend",
+      "detail": "Run the Bun HTTP server",
       "type": "shell",
-      "command": "bun dev",
+      "command": "bun --hot src/index.ts",
+      "options": {
+        "cwd": "${workspaceFolder}/backend"
+      },
       "icon": {
         "id": "play"
-      }
-    },
-    {
-      "label": "  ",
-      "detail": "Format Everything",
-      "type": "shell",
-      "command": "bun run fmt",
-      "icon": {
-        "id": "sparkle"
-      }
+      },
+      "group": "build",
+      "isBackground": true,
+      "problemMatcher": []
     }
   ]
 }

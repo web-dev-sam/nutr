@@ -1,0 +1,23 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": " ",
+      "detail": "LETS GOOO!!!",
+      "type": "shell",
+      "command": "bun dev",
+      "icon": {
+        "id": "play"
+      }
+    },
+    {
+      "label": "  ",
+      "detail": "Format Everything",
+      "type": "shell",
+      "command": "bun run fmt",
+      "icon": {
+        "id": "sparkle"
+      }
+    }
+  ]
+}
