@@ -8,6 +8,6 @@ export const HealthResponse = Schema.Struct({
 })
 export type HealthResponse = typeof HealthResponse.Type
 
-export const HealthGroup = HttpApiGroup.make("health").add(
+export const HealthApiGroup = HttpApiGroup.make("health").add(
   HttpApiEndpoint.get("get", "/health").addSuccess(HealthResponse)
 )

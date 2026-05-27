@@ -29,7 +29,7 @@ import { defineConfig } from "drizzle-kit"
 //
 // `dotenv` is the simplest reliable bridge — explicit path, fails loudly if
 // the file is missing, no behavioral surprises.
-config({ path: "../../.env" })
+config({ path: "../.env" })
 
 export default defineConfig({
   schema: "./src/db/schema.ts",
