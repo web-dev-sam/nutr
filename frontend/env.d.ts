@@ -1,5 +1,7 @@
 /// <reference types="vite/client" />
 
+declare module 'cal-sans'
+
 // Type declarations for unplugin-icons
 declare module '~icons/*' {
   import type { FunctionalComponent, SVGAttributes } from 'vue'

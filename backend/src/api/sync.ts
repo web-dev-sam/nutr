@@ -1,6 +1,6 @@
-import { HttpApiEndpoint, HttpApiGroup } from "@effect/platform"
-import { Schema } from "effect"
-import { Authorization } from "./security"
+import { HttpApiEndpoint, HttpApiGroup } from '@effect/platform'
+import { Schema } from 'effect'
+import { Authorization } from './security'
 
 // ── shared nutritional fields ────────────────────────────────────────
 const NutritionSnapshot = {
@@ -14,12 +14,12 @@ const NutritionSnapshot = {
 
 // ── foods events ─────────────────────────────────────────────────────
 const FoodAdd = Schema.Struct({
-  type: Schema.Literal("food_add"),
+  type: Schema.Literal('food_add'),
   data: Schema.Struct(NutritionSnapshot),
 })
 
 const FoodUpdate = Schema.Struct({
-  type: Schema.Literal("food_update"),
+  type: Schema.Literal('food_update'),
   data: Schema.Struct({
     id: Schema.Number,
     name: Schema.optional(Schema.String),
@@ -32,13 +32,13 @@ const FoodUpdate = Schema.Struct({
 })
 
 const FoodDelete = Schema.Struct({
-  type: Schema.Literal("food_delete"),
+  type: Schema.Literal('food_delete'),
   data: Schema.Struct({ id: Schema.Number }),
 })
 
 // ── food_log events ──────────────────────────────────────────────────
 const FoodLogAdd = Schema.Struct({
-  type: Schema.Literal("food_log_add"),
+  type: Schema.Literal('food_log_add'),
   data: Schema.Struct({
     date: Schema.String,
     food_id: Schema.optional(Schema.Number),
@@ -51,7 +51,7 @@ const FoodLogAdd = Schema.Struct({
 })
 
 const FoodLogUpdate = Schema.Struct({
-  type: Schema.Literal("food_log_update"),
+  type: Schema.Literal('food_log_update'),
   data: Schema.Struct({
     id: Schema.Number,
     date: Schema.optional(Schema.String),
@@ -70,13 +70,13 @@ const FoodLogUpdate = Schema.Struct({
 })
 
 const FoodLogDelete = Schema.Struct({
-  type: Schema.Literal("food_log_delete"),
+  type: Schema.Literal('food_log_delete'),
   data: Schema.Struct({ id: Schema.Number }),
 })
 
 // ── user_settings event ──────────────────────────────────────────────
 const UserSettingsUpdate = Schema.Struct({
-  type: Schema.Literal("user_settings_update"),
+  type: Schema.Literal('user_settings_update'),
   data: Schema.Struct({
     weight: Schema.optional(Schema.Number),
     height: Schema.optional(Schema.Number),
@@ -97,7 +97,7 @@ export const SyncEvent = Schema.Union(
   FoodLogAdd,
   FoodLogUpdate,
   FoodLogDelete,
-  UserSettingsUpdate,
+  UserSettingsUpdate
 )
 export type SyncEvent = typeof SyncEvent.Type
 
@@ -117,10 +117,6 @@ export const SyncResponse = Schema.Struct({
   results: Schema.Array(EventResult),
 })
 
-export const SyncApiGroup = HttpApiGroup.make("sync")
-  .add(
-    HttpApiEndpoint.post("sync", "/sync")
-      .setPayload(SyncRequest)
-      .addSuccess(SyncResponse),
-  )
+export const SyncApiGroup = HttpApiGroup.make('sync')
+  .add(HttpApiEndpoint.post('sync', '/sync').setPayload(SyncRequest).addSuccess(SyncResponse))
   .middleware(Authorization)

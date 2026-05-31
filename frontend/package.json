@@ -8,9 +8,7 @@
     "build": "run-p type-check \"build-only {@}\" --",
     "preview": "vite preview",
     "build-only": "vite build",
-    "type-check": "vue-tsc --build",
-    "fmt": "oxfmt",
-    "fmt:check": "oxfmt --check"
+    "type-check": "vue-tsc --build"
   },
   "dependencies": {
     "@nutr/shared": "workspace:*",

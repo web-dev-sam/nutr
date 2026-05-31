@@ -4,12 +4,11 @@
     "_frontend/**" // TODO: Remove after migration
   ],
   "experimentalTailwindcss": {
-    "stylesheet": "./backend/src/assets/main.css",
-    "attributes": [
-      "class"
-    ],
+    "stylesheet": "./frontend/src/assets/main.css",
+    "attributes": ["class"],
     "preserveWhitespace": true
   },
   "singleQuote": true,
-  "semi": false
+  "semi": false,
+  "trailingComma": "es5"
 }

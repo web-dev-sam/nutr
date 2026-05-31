@@ -14,18 +14,18 @@ import { SyncHandlerLive } from './handlers/sync'
 const ApiLive = HttpApiBuilder.api(AppHttpApi).pipe(
   Layer.provide(HealthHandlerLive),
   Layer.provide(SyncHandlerLive),
-  Layer.provide(DbLive),
+  Layer.provide(DbLive)
 )
 
 const ServerLive = HttpApiBuilder.serve((httpApp) =>
   HttpRouter.empty.pipe(
     HttpRouter.mountApp('/api', httpApp),
-    Effect.catchTag('RouteNotFound', () => HttpServerResponse.text('Not Found', { status: 404 })),
-  ),
+    Effect.catchTag('RouteNotFound', () => HttpServerResponse.text('Not Found', { status: 404 }))
+  )
 ).pipe(
   HttpServer.withLogAddress,
   Layer.provide(ApiLive),
-  Layer.provide(BunHttpServer.layer({ port: 3000 })),
+  Layer.provide(BunHttpServer.layer({ port: 3000 }))
 )
 
 if (import.meta.main) {

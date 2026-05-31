@@ -39,7 +39,7 @@ const processEvent = (event: SyncEvent): Effect.Effect<void, SqlError, Db> =>
             set: { ...data, updated_at: new Date() },
           })
       }),
-      Match.exhaustive,
+      Match.exhaustive
     ) as Effect.Effect<unknown, SqlError, never>
   })
 
@@ -49,14 +49,14 @@ export const SyncHandlerLive = HttpApiBuilder.group(AppHttpApi, 'sync', (handler
       const results = yield* Effect.forEach(payload.events, (event, index) =>
         processEvent(event).pipe(
           Effect.as({ index, ok: true, error: undefined as string | undefined }),
-          Effect.catchAll((e) => Effect.succeed({ index, ok: false, error: String(e) })),
-        ),
+          Effect.catchAll((e) => Effect.succeed({ index, ok: false, error: String(e) }))
+        )
       )
       return {
         ok: results.every((r) => r.ok),
         processed: results.length,
         results,
       }
-    }),
-  ),
+    })
+  )
 ).pipe(Layer.provide(AuthorizationLive))

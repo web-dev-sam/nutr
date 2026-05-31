@@ -1,8 +1,8 @@
 {
   "name": "@nutr/shared",
-  "module": "src/index.ts",
-  "type": "module",
   "private": true,
+  "type": "module",
+  "module": "src/index.ts",
   "scripts": {
     "prepare": "effect-tsgo patch"
   },
@@ -10,7 +10,7 @@
     "@typescript/native-preview": "latest"
   },
   "peerDependencies": {
-    "effect": "^3.21.2",
-    "@effect/platform": "^0.96.1"
+    "@effect/platform": "^0.96.1",
+    "effect": "^3.21.2"
   }
 }

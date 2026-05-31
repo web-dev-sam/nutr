@@ -12,5 +12,5 @@ export const AuthorizationLive = Layer.effect(
           ? Effect.void
           : Effect.fail(new HttpApiError.Unauthorized()),
     })
-  }),
+  })
 )

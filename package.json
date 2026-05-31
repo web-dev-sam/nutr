@@ -1,19 +1,22 @@
 {
   "name": "nutr",
-  "type": "module",
   "private": true,
   "workspaces": [
     "backend/",
     "frontend/",
     "shared/"
   ],
+  "type": "module",
   "scripts": {
     "lint": "oxlint",
-    "lint:fix": "oxlint --fix"
+    "lint:fix": "oxlint --fix",
+    "fmt": "oxfmt",
+    "fmt:check": "oxfmt --check"
   },
   "devDependencies": {
     "@effect/language-service": "^0.86.2",
     "@types/bun": "latest",
+    "oxfmt": "^0.51.0",
     "oxlint": "^1.66.0"
   },
   "peerDependencies": {
