@@ -1,4 +1,4 @@
-import { HttpApiEndpoint, HttpApiGroup } from '@effect/platform'
+import { HttpApiEndpoint, HttpApiGroup } from 'effect/unstable/httpapi'
 import { Schema } from 'effect'
 import { Authorization } from './security'
 
@@ -90,15 +90,15 @@ const UserSettingsUpdate = Schema.Struct({
 })
 
 // ── union + request/response ─────────────────────────────────────────
-export const SyncEvent = Schema.Union(
+export const SyncEvent = Schema.Union([
   FoodAdd,
   FoodUpdate,
   FoodDelete,
   FoodLogAdd,
   FoodLogUpdate,
   FoodLogDelete,
-  UserSettingsUpdate
-)
+  UserSettingsUpdate,
+])
 export type SyncEvent = typeof SyncEvent.Type
 
 export const SyncRequest = Schema.Struct({
@@ -118,5 +118,5 @@ export const SyncResponse = Schema.Struct({
 })
 
 export const SyncApiGroup = HttpApiGroup.make('sync')
-  .add(HttpApiEndpoint.post('sync', '/sync').setPayload(SyncRequest).addSuccess(SyncResponse))
+  .add(HttpApiEndpoint.post('sync', '/api/sync', { payload: SyncRequest, success: SyncResponse }))
   .middleware(Authorization)

@@ -7,6 +7,9 @@
     "source.fixAll.oxc": "explicit",
     "source.format.oxc": "explicit"
   },
+  "js/ts.tsserver.watchOptions": {
+    "excludeDirectories": ["effect"]
+  },
   "files.associations": {
     "*.css": "tailwindcss"
   },

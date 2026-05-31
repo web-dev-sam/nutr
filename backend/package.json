@@ -9,19 +9,17 @@
     "db:migrate": "drizzle-kit migrate"
   },
   "dependencies": {
-    "@effect/platform": "^0.96.1",
-    "@effect/platform-bun": "^0.89.0",
-    "@effect/sql": "^0.51.1",
-    "@effect/sql-drizzle": "^0.50.0",
-    "@effect/sql-pg": "^0.52.1",
+    "@effect/platform-bun": "^4.0.0-beta.74",
     "@nutr/shared": "workspace:*",
     "dotenv": "^17.4.2",
     "drizzle-kit": "^0.31.10",
     "drizzle-orm": "^0.45.2",
-    "effect": "^3.21.2"
+    "effect": "^4.0.0-beta.74",
+    "pg": "^8"
   },
   "devDependencies": {
-    "@types/bun": "latest"
+    "@types/bun": "latest",
+    "@types/pg": "^8"
   },
   "peerDependencies": {
     "typescript": "^6.0.3"

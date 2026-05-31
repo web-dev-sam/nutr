@@ -1,6 +1,6 @@
 // API shape. Composes all HttpApiGroups into AppHttpApi. No handlers or layers here.
 
-import { HttpApi } from '@effect/platform'
+import { HttpApi } from 'effect/unstable/httpapi'
 import { HealthApiGroup } from './api/health'
 import { SyncApiGroup } from './api/sync'
 

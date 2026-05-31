@@ -1,12 +1,17 @@
-// Database layers. Provides PgClient and Drizzle ORM as Effect layers for injection into handlers.
+// Database layer. Provides a Drizzle ORM instance as an Effect service for injection into handlers.
 
-import { Layer, Config } from 'effect'
-import { PgClient } from '@effect/sql-pg'
-import { layer as PgDrizzleLayer, PgDrizzle } from '@effect/sql-drizzle/Pg'
+import { Config, Context, Effect, Layer, Redacted } from 'effect'
+import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres'
+import { Pool } from 'pg'
+import * as schema from './db/schema'
 
-export const PgLive = PgClient.layerConfig({
-  url: Config.redacted('DATABASE_URL'),
-})
-export const DbLive = PgDrizzleLayer.pipe(Layer.provide(PgLive))
+export class Db extends Context.Service<Db, NodePgDatabase<typeof schema>>()('Db') {}
 
-export { PgDrizzle as Db }
+export const DbLive = Layer.effect(
+  Db,
+  Effect.gen(function* () {
+    const url = yield* Config.redacted('DATABASE_URL')
+    const pool = new Pool({ connectionString: Redacted.value(url) })
+    return drizzle(pool, { schema })
+  })
+)

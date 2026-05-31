@@ -1,30 +1,25 @@
-// Entry point. Assembles ApiLive from all handler layers, wires the HTTP server, and boots on import.meta.main.
+// Entry point. Assembles the HTTP server from all handler layers and boots on import.meta.main.
 
 import { config } from 'dotenv'
 config({ path: '../.env' })
 
-import { HttpApiBuilder, HttpRouter, HttpServer, HttpServerResponse } from '@effect/platform'
+import { HttpApiBuilder } from 'effect/unstable/httpapi'
+import { HttpRouter, HttpServer } from 'effect/unstable/http'
 import { BunHttpServer, BunRuntime } from '@effect/platform-bun'
-import { Effect, Layer } from 'effect'
+import { Layer } from 'effect'
 import { AppHttpApi } from './api'
 import { DbLive } from './database'
 import { HealthHandlerLive } from './handlers/health'
 import { SyncHandlerLive } from './handlers/sync'
 
-const ApiLive = HttpApiBuilder.api(AppHttpApi).pipe(
+const ApiLive = HttpApiBuilder.layer(AppHttpApi).pipe(
   Layer.provide(HealthHandlerLive),
-  Layer.provide(SyncHandlerLive),
-  Layer.provide(DbLive)
+  Layer.provide(SyncHandlerLive)
 )
 
-const ServerLive = HttpApiBuilder.serve((httpApp) =>
-  HttpRouter.empty.pipe(
-    HttpRouter.mountApp('/api', httpApp),
-    Effect.catchTag('RouteNotFound', () => HttpServerResponse.text('Not Found', { status: 404 }))
-  )
-).pipe(
+const ServerLive = HttpRouter.serve(ApiLive).pipe(
   HttpServer.withLogAddress,
-  Layer.provide(ApiLive),
+  Layer.provide(DbLive),
   Layer.provide(BunHttpServer.layer({ port: 3000 }))
 )
 
