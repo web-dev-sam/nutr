@@ -1,0 +1,24 @@
+{
+  "name": "nutr",
+  "variables": [
+    {
+      "name": "DATABASE_URL",
+      "value": "",
+      "type": "text",
+      "enabled": true,
+      "secret": true
+    },
+    {
+      "name": "API_SECRET",
+      "value": "",
+      "type": "text",
+      "enabled": true,
+      "secret": true
+    }
+  ],
+  "info": {
+    "type": "bruno-environment",
+    "exportedAt": "2026-05-28T16:00:11.062Z",
+    "exportedUsing": "Bruno/v2.0.0"
+  }
+}

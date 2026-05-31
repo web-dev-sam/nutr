@@ -3,6 +3,12 @@
   "module": "src/index.ts",
   "type": "module",
   "private": true,
+  "scripts": {
+    "prepare": "effect-tsgo patch"
+  },
+  "devDependencies": {
+    "@typescript/native-preview": "latest"
+  },
   "peerDependencies": {
     "effect": "^3.21.2",
     "@effect/platform": "^0.96.1"

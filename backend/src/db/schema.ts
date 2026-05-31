@@ -2,7 +2,7 @@ import { boolean, date, integer, pgTable, real, serial, text, timestamp } from "
 
 export const foods = pgTable("foods", {
   id: serial("id").primaryKey(),
-  name: text("name").notNull(),
+  name: text("name").notNull().unique(),
   protein_per100g: real("protein_per100g").notNull(),
   kcal_per100g: real("kcal_per100g").notNull(),
   fiber_per100g: real("fiber_per100g"),

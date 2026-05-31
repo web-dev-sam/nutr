@@ -1,0 +1,11 @@
+{
+  "ignorePatterns": [
+    "effect/**",
+    "_frontend/**" // TODO: Remove after migration
+  ],
+  "categories": {
+    "correctness": "warn",
+    "suspicious": "warn",
+    "perf": "warn",
+  }
+}

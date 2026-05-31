@@ -1,0 +1,15 @@
+{
+  "ignorePatterns": [
+    "effect/**",
+    "_frontend/**" // TODO: Remove after migration
+  ],
+  "experimentalTailwindcss": {
+    "stylesheet": "./backend/src/assets/main.css",
+    "attributes": [
+      "class"
+    ],
+    "preserveWhitespace": true
+  },
+  "singleQuote": true,
+  "semi": false
+}

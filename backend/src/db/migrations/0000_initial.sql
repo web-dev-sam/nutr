@@ -1,13 +1,3 @@
-CREATE TABLE "foods" (
-	"id" serial PRIMARY KEY NOT NULL,
-	"name" text NOT NULL,
-	"protein_per100g" real NOT NULL,
-	"kcal_per100g" real NOT NULL,
-	"fiber_per100g" real,
-	"fat_per100g" real,
-	"carb_per100g" real
-);
---> statement-breakpoint
 CREATE TABLE "food_logs" (
 	"id" serial PRIMARY KEY NOT NULL,
 	"date" date NOT NULL,
@@ -25,6 +15,17 @@ CREATE TABLE "food_logs" (
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
+CREATE TABLE "foods" (
+	"id" serial PRIMARY KEY NOT NULL,
+	"name" text NOT NULL,
+	"protein_per100g" real NOT NULL,
+	"kcal_per100g" real NOT NULL,
+	"fiber_per100g" real,
+	"fat_per100g" real,
+	"carb_per100g" real,
+	CONSTRAINT "foods_name_unique" UNIQUE("name")
+);
+--> statement-breakpoint
 CREATE TABLE "user_settings" (
 	"id" text PRIMARY KEY DEFAULT 'default' NOT NULL,
 	"weight" real,
@@ -39,5 +40,3 @@ CREATE TABLE "user_settings" (
 );
 --> statement-breakpoint
 ALTER TABLE "food_logs" ADD CONSTRAINT "food_logs_food_id_foods_id_fk" FOREIGN KEY ("food_id") REFERENCES "public"."foods"("id") ON DELETE no action ON UPDATE no action;
---> statement-breakpoint
-CREATE INDEX "food_logs_date_idx" ON "food_logs" USING btree ("date");

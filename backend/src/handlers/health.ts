@@ -1,12 +1,9 @@
 // Health route handlers. Implements the endpoints declared in api/health.ts.
 
-import { HttpApiBuilder } from "@effect/platform"
-import { Effect } from "effect"
-import { AppHttpApi } from "../api"
+import { HttpApiBuilder } from '@effect/platform'
+import { Effect } from 'effect'
+import { AppHttpApi } from '../api'
 
-export const HealthHandlerLive = HttpApiBuilder.group(
-  AppHttpApi,
-  "health",
-  (handlers) =>
-    handlers.handle("get", () => Effect.succeed({ status: "ok" as const }))
-)
+export const HealthHandlerLive = HttpApiBuilder.group(AppHttpApi, 'health', (handlers) => {
+  return handlers.handle('get', () => Effect.succeed({ status: 'ok' as const }))
+})

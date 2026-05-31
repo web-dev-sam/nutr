@@ -16,8 +16,8 @@
 // write but databases need durable, ordered, reviewable SQL. drizzle-kit is
 // the bridge.
 
-import { config } from "dotenv"
-import { defineConfig } from "drizzle-kit"
+import { config } from 'dotenv'
+import { defineConfig } from 'drizzle-kit'
 
 // Explicitly load the repo-root `.env`. Why not rely on Bun's built-in env
 // loading? Two reasons:
@@ -29,17 +29,17 @@ import { defineConfig } from "drizzle-kit"
 //
 // `dotenv` is the simplest reliable bridge — explicit path, fails loudly if
 // the file is missing, no behavioral surprises.
-config({ path: "../.env" })
+config({ path: '../.env' })
 
 export default defineConfig({
-  schema: "./src/db/schema.ts",
-  out: "./src/db/migrations",
-  dialect: "postgresql",
+  schema: './src/db/schema.ts',
+  out: './src/db/migrations',
+  dialect: 'postgresql',
   dbCredentials: {
-    url: process.env["DATABASE_URL"]!
+    url: process.env['DATABASE_URL']!,
   },
   // Strict mode: prompt before destructive operations (drops, renames, etc.).
   // Useful when migrations are first-class artifacts you'll review by hand.
   strict: true,
-  verbose: true
+  verbose: true,
 })

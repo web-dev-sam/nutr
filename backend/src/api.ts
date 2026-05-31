@@ -1,9 +1,7 @@
 // API shape. Composes all HttpApiGroups into AppHttpApi. No handlers or layers here.
 
-import { HttpApi } from "@effect/platform"
-import { HealthApiGroup } from "./api/health"
-import { SyncApiGroup } from "./api/sync"
+import { HttpApi } from '@effect/platform'
+import { HealthApiGroup } from './api/health'
+import { SyncApiGroup } from './api/sync'
 
-export const AppHttpApi = HttpApi.make("nutr")
-  .add(HealthApiGroup)
-  .add(SyncApiGroup)
+export const AppHttpApi = HttpApi.make('nutr').add(HealthApiGroup).add(SyncApiGroup)

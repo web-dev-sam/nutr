@@ -1,0 +1,6 @@
+name: nutr
+variables:
+  - secret: true
+    name: DATABASE_URL
+  - secret: true
+    name: API_SECRET
