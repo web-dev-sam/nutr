@@ -1,10 +1,7 @@
 import './assets/main.css'
 import 'cal-sans'
+
 import { createApp } from 'vue'
-import App from './src/App.vue/index.js'
+import App from './src/App.vue'
 
 createApp(App).mount('#app')
-
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('/sw.js')
-}

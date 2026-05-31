@@ -8,13 +8,7 @@ import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig({
   plugins: [
-    vue({
-      template: {
-        compilerOptions: {
-          isCustomElement: (tag) => tag === 'rb',
-        },
-      },
-    }),
+    vue(),
     tailwindcss(),
     Icons({
       autoInstall: true,
@@ -30,6 +24,7 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
+      '#': fileURLToPath(new URL('./src/components/ui', import.meta.url)),
       '@nutr/shared': fileURLToPath(new URL('../shared/src/index.ts', import.meta.url)),
     },
   },

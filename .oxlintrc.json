@@ -7,5 +7,8 @@
     "correctness": "warn",
     "suspicious": "warn",
     "perf": "warn"
+  },
+  "rules": {
+    "vue/no-import-compiler-macros": "error"
   }
 }
