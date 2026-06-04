@@ -1,15 +1,15 @@
 {
-  "ignorePatterns": [
-    "effect/**",
-    "_frontend/**" // TODO: Remove after migration
-  ],
+  "ignorePatterns": ["effect/**", "_frontend/**"],
   "experimentalTailwindcss": {
-    "stylesheet": "./frontend/src/assets/main.css",
+    "stylesheet": "./src/assets/main.css",
     "attributes": ["class"],
     "preserveWhitespace": true
   },
   "singleQuote": true,
   "semi": false,
   "trailingComma": "es5",
-  "sortImports": true
+  "sortImports": true,
+  "htmlWhitespaceSensitivity": "strict",
+  "singleAttributePerLine": true,
+  "printWidth": 120
 }

@@ -1,14 +1,12 @@
 {
   "js/ts.tsdk.path": "./node_modules/typescript/lib",
-  "js/ts.tsdk.promptToUseWorkspaceVersion": true,
   "editor.defaultFormatter": "oxc.oxc-vscode",
   "editor.formatOnSave": true,
+  "oxc.path.oxlint": "./node_modules/.bin/oxlint",
+  "oxc.path.oxfmt": "./node_modules/.bin/oxfmt",
   "editor.codeActionsOnSave": {
     "source.fixAll.oxc": "explicit",
     "source.format.oxc": "explicit"
-  },
-  "js/ts.tsserver.watchOptions": {
-    "excludeDirectories": ["effect"]
   },
   "files.associations": {
     "*.css": "tailwindcss"
