@@ -183,6 +183,21 @@ export function useFoodEntries() {
     }
   }
 
+  function getDayTotals(date: string) {
+    const entries = Object.values(store.value[date] ?? {})
+    return entries.reduce(
+      (acc, e) => {
+        const n = calcEntryNutrients(e)
+        return {
+          protein: acc.protein + n.protein,
+          kcal: acc.kcal + (n.kcal ?? 0),
+          fiber: acc.fiber + (n.fiber ?? 0),
+        }
+      },
+      { protein: 0, kcal: 0, fiber: 0 },
+    )
+  }
+
   return {
     todaysEntries,
     allEntries,
@@ -198,5 +213,6 @@ export function useFoodEntries() {
     getContainerRemainingWeight,
     getGroupConsumedPct,
     logPortion,
+    getDayTotals,
   }
 }

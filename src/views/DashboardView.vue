@@ -1,71 +1,326 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { ref, computed } from 'vue'
+import { useLocalStorage } from '@vueuse/core'
 import { useFoodEntries } from '@/composables/useFoodEntries'
-import { useDateNavigation } from '@/composables/useDateNavigation'
 import { useProfile } from '@/composables/useProfile'
-import DateHeader from '@/components/ui/DateHeader.vue'
-import ProgressBar from '@/components/ui/ProgressBar.vue'
+import IcnChevLeft from '~icons/lucide/chevron-left'
+import IcnChevRight from '~icons/lucide/chevron-right'
 
-const { totalProtein, totalKcal, totalFiber } = useFoodEntries()
-const { formattedDate, isToday, previousDay, nextDay, goToToday } = useDateNavigation()
-const { proteinGoal, fiberGoal, tdee } = useProfile()
+type Stat = 'kcal' | 'protein' | 'fiber'
+type Period = 'week' | 'month'
 
-const proteinPct = computed(() => Math.min(100, (totalProtein.value / proteinGoal.value) * 100))
-const fiberPct = computed(() => Math.min(100, (totalFiber.value / fiberGoal.value) * 100))
+const { getDayTotals } = useFoodEntries()
+const { tdee, calorieGoal, proteinGoal, fiberGoal } = useProfile()
 
-const r = (n: number) => Math.round(n)
+const nullNumSerializer = {
+  read: (v: string) => { const n = parseFloat(v); return isNaN(n) ? null : n },
+  write: (v: number | null) => (v == null ? '' : String(v)),
+}
+const minKcal = useLocalStorage<number | null>('nutr-min-kcal', null, { serializer: nullNumSerializer })
+const minProtein = useLocalStorage<number | null>('nutr-min-protein', null, { serializer: nullNumSerializer })
+const minFiber = useLocalStorage<number | null>('nutr-min-fiber', null, { serializer: nullNumSerializer })
+
+const period = ref<Period>('month')
+const stat = ref<Stat>('kcal')
+const selectedDate = ref<string | null>(null)
+
+function fmt(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+const today = fmt(new Date())
+
+function monthStart(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`
+}
+
+function weekStart(d: Date): string {
+  const day = d.getDay()
+  const diff = day === 0 ? -6 : 1 - day
+  const mon = new Date(d)
+  mon.setDate(d.getDate() + diff)
+  return fmt(mon)
+}
+
+const periodStart = ref(monthStart(new Date()))
+
+function setPeriod(p: Period) {
+  if (period.value === p) return
+  period.value = p
+  selectedDate.value = null
+  periodStart.value = p === 'month' ? monthStart(new Date()) : weekStart(new Date())
+}
+
+function prev() {
+  selectedDate.value = null
+  const d = new Date(periodStart.value + 'T00:00:00')
+  if (period.value === 'month') { d.setMonth(d.getMonth() - 1); periodStart.value = monthStart(d) }
+  else { d.setDate(d.getDate() - 7); periodStart.value = fmt(d) }
+}
+
+function next() {
+  selectedDate.value = null
+  const d = new Date(periodStart.value + 'T00:00:00')
+  if (period.value === 'month') { d.setMonth(d.getMonth() + 1); periodStart.value = monthStart(d) }
+  else { d.setDate(d.getDate() + 7); periodStart.value = fmt(d) }
+}
+
+const periodLabel = computed(() => {
+  const d = new Date(periodStart.value + 'T00:00:00')
+  if (period.value === 'month') return d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+  const end = new Date(d)
+  end.setDate(d.getDate() + 6)
+  return `${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} – ${end.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`
+})
+
+const days = computed<string[]>(() => {
+  const start = new Date(periodStart.value + 'T00:00:00')
+  const result: string[] = []
+  if (period.value === 'month') {
+    const y = start.getFullYear(), m = start.getMonth()
+    const count = new Date(y, m + 1, 0).getDate()
+    for (let i = 0; i < count; i++) result.push(fmt(new Date(y, m, i + 1)))
+  } else {
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(start); d.setDate(start.getDate() + i); result.push(fmt(d))
+    }
+  }
+  return result
+})
+
+const goalValue = computed(() => {
+  if (stat.value === 'kcal') return calorieGoal.value ?? tdee.value
+  if (stat.value === 'protein') return proteinGoal.value
+  return fiberGoal.value
+})
+
+const minValue = computed(() => {
+  if (stat.value === 'kcal') return minKcal.value
+  if (stat.value === 'protein') return minProtein.value
+  return minFiber.value
+})
+
+const currentMinStr = computed({
+  get: () => (minValue.value != null ? String(minValue.value) : ''),
+  set: (s: string) => {
+    const n = parseFloat(s)
+    const v = isNaN(n) || n <= 0 ? null : Math.round(n)
+    if (stat.value === 'kcal') minKcal.value = v
+    else if (stat.value === 'protein') minProtein.value = v
+    else minFiber.value = v
+  },
+})
+
+const statUnit = computed(() => (stat.value === 'kcal' ? 'kcal' : 'g'))
+
+const chartData = computed(() =>
+  days.value.map((date) => {
+    const t = getDayTotals(date)
+    const value = stat.value === 'kcal' ? t.kcal : stat.value === 'protein' ? t.protein : t.fiber
+    return { date, value }
+  }),
+)
+
+// SVG layout constants
+const W = 380
+const H = 200
+const PL = 36   // left: Y-axis labels
+const PR = 50   // right: line labels
+const PT = 12
+const PB = 20
+const innerW = W - PL - PR
+const innerH = H - PT - PB
+
+const rawMax = computed(() =>
+  Math.max(...chartData.value.map((d) => d.value), goalValue.value, minValue.value ?? 0, 1),
+)
+
+function niceStep(max: number): number {
+  if (max <= 0) return 1
+  const rough = max / 4
+  const mag = Math.pow(10, Math.floor(Math.log10(rough)))
+  const norm = rough / mag
+  return (norm < 1.5 ? 1 : norm < 3.5 ? 2 : norm < 7.5 ? 5 : 10) * mag
+}
+
+const tickStep = computed(() => niceStep(rawMax.value))
+const chartMax = computed(() => Math.ceil(rawMax.value / tickStep.value) * tickStep.value)
+
+const yTicks = computed(() => {
+  const ticks: number[] = []
+  for (let v = 0; v <= chartMax.value + tickStep.value * 0.01; v += tickStep.value) {
+    ticks.push(Math.round(v))
+  }
+  return ticks
+})
+
+const slotW = computed(() => innerW / days.value.length)
+const barW = computed(() => Math.max(slotW.value * 0.65, 1))
+
+function barX(i: number) { return PL + i * slotW.value + (slotW.value - barW.value) / 2 }
+function valToY(v: number) { return PT + innerH - (v / chartMax.value) * innerH }
+function barHeight(v: number) { return (v / chartMax.value) * innerH }
+
+const goalY = computed(() => valToY(goalValue.value))
+const minY = computed(() => (minValue.value != null ? valToY(minValue.value) : null))
+
+const xLabels = computed(() =>
+  days.value.flatMap((date, i) => {
+    if (period.value === 'week') return [{ i, label: ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'][i] ?? '' }]
+    const day = new Date(date + 'T00:00:00').getDate()
+    return day === 1 || day % 5 === 0 ? [{ i, label: String(day) }] : []
+  }),
+)
+
+const effectiveSelected = computed(() =>
+  selectedDate.value ?? (days.value.includes(today) ? today : null),
+)
+
+const selectedBar = computed(() => {
+  const date = effectiveSelected.value
+  if (!date) return null
+  const idx = days.value.indexOf(date)
+  return idx !== -1 ? chartData.value[idx] : null
+})
+
+const selectedBarLabel = computed(() => {
+  const date = effectiveSelected.value
+  if (!date) return null
+  return new Date(date + 'T00:00:00').toLocaleDateString('en-US', {
+    weekday: 'short', month: 'short', day: 'numeric',
+  })
+})
+
+function selectBar(date: string) {
+  selectedDate.value = selectedDate.value === date ? null : date
+}
+
+const stats: { key: Stat; label: string }[] = [
+  { key: 'kcal', label: 'Calories' },
+  { key: 'protein', label: 'Protein' },
+  { key: 'fiber', label: 'Fiber' },
+]
 </script>
 
 <template>
-  <div class="min-h-full px-5 pb-8">
-    <DateHeader
-      class="pb-8"
-      :formatted-date="formattedDate"
-      :is-today="isToday"
-      @prev="previousDay"
-      @next="nextDay"
-      @today="goToToday"
-    />
-
-    <div class="mb-10">
-      <div class="flex items-baseline justify-between mb-2">
-        <div class="flex items-baseline gap-0.5">
-          <span class="text-7xl font-black leading-none tracking-tight">{{ r(totalProtein) }}</span>
-          <span class="text-3xl font-black">g</span>
-        </div>
-        <span class="text-xs font-bold uppercase tracking-widest text-gray-400 self-start mt-2">
-          Protein
-        </span>
-      </div>
-      <ProgressBar :pct="proteinPct" />
-      <div class="flex justify-end mt-1.5">
-        <span class="text-[10px] font-medium text-gray-400">Goal: {{ proteinGoal }}g</span>
-      </div>
+  <div class="flex flex-col min-h-full pb-8">
+    <!-- Period navigation -->
+    <div class="flex items-center px-4 py-4 gap-2">
+      <button class="p-1.5 text-gray-400 hover:text-gray-700 transition-colors" @click="prev">
+        <IcnChevLeft class="w-4 h-4" />
+      </button>
+      <span class="flex-1 text-center text-sm font-semibold">{{ periodLabel }}</span>
+      <button class="p-1.5 text-gray-400 hover:text-gray-700 transition-colors" @click="next">
+        <IcnChevRight class="w-4 h-4" />
+      </button>
     </div>
 
-    <div class="mb-10">
-      <div class="flex items-baseline justify-between mb-2">
-        <div class="flex items-baseline gap-0.5">
-          <span class="text-6xl font-black leading-none tracking-tight">{{ r(totalFiber) }}</span>
-          <span class="text-2xl font-black">g</span>
-        </div>
-        <span class="text-xs font-bold uppercase tracking-widest text-gray-400 self-start mt-2">
-          Fiber
-        </span>
-      </div>
-      <ProgressBar :pct="fiberPct" />
-      <div class="flex justify-end mt-1.5">
-        <span class="text-[10px] font-medium text-gray-400">Goal: {{ fiberGoal }}g</span>
-      </div>
+    <!-- Bar chart -->
+    <div class="px-2">
+      <svg :viewBox="`0 0 ${W} ${H}`" class="w-full" aria-hidden="true">
+        <!-- Y-axis gridlines + labels -->
+        <g v-for="tick in yTicks" :key="tick">
+          <line
+            :x1="PL" :y1="valToY(tick)"
+            :x2="PL + innerW" :y2="valToY(tick)"
+            stroke="#e5e7eb" stroke-width="0.5"
+          />
+          <text
+            :x="PL - 4" :y="valToY(tick) + 3.5"
+            text-anchor="end" font-size="8.5" fill="#9ca3af"
+          >{{ tick.toLocaleString() }}</text>
+        </g>
+
+        <!-- Bars -->
+        <rect
+          v-for="(d, i) in chartData"
+          :key="d.date"
+          :x="barX(i)" :y="valToY(d.value)"
+          :width="barW" :height="barHeight(d.value)"
+          :fill="d.date === effectiveSelected ? '#111827' : '#d1d5db'"
+          class="cursor-pointer"
+          @click="selectBar(d.date)"
+        />
+
+        <!-- Min line — red, 1px -->
+        <g v-if="minY !== null">
+          <line
+            :x1="PL" :y1="minY"
+            :x2="PL + innerW" :y2="minY"
+            stroke="#ef4444" stroke-width="1" stroke-dasharray="4 3"
+          />
+          <text
+            :x="PL + innerW + 4" :y="minY + 3.5"
+            text-anchor="start" font-size="8.5" fill="#ef4444"
+          >min</text>
+        </g>
+
+        <!-- Goal line — grey, 1px -->
+        <line
+          :x1="PL" :y1="goalY"
+          :x2="PL + innerW" :y2="goalY"
+          stroke="#9ca3af" stroke-width="1" stroke-dasharray="4 3"
+        />
+        <text
+          :x="PL + innerW + 4" :y="goalY + 3.5"
+          text-anchor="start" font-size="8.5" fill="#9ca3af"
+        >goal</text>
+
+        <!-- X-axis labels -->
+        <text
+          v-for="l in xLabels" :key="l.i"
+          :x="barX(l.i) + barW / 2" :y="H - 3"
+          text-anchor="middle" font-size="8" fill="#9ca3af"
+        >{{ l.label }}</text>
+      </svg>
     </div>
 
-    <div class="border-t border-gray-100 pt-6 space-y-4">
-      <div class="flex items-center justify-between">
-        <span class="text-sm text-gray-500">Calories</span>
-        <span class="text-sm font-bold"
-          >{{ r(totalKcal).toLocaleString() }}
-          <span class="font-normal text-gray-400">/ {{ tdee.toLocaleString() }} kcal</span>
-        </span>
+    <!-- Selected bar info -->
+    <div class="px-5 h-7 flex items-center justify-between">
+      <span v-if="selectedBarLabel" class="text-xs text-gray-400">{{ selectedBarLabel }}</span>
+      <span v-if="selectedBar" class="text-sm font-bold ml-auto">
+        {{ Math.round(selectedBar.value).toLocaleString() }}
+        <span class="text-xs font-normal text-gray-400">{{ statUnit }}</span>
+      </span>
+    </div>
+
+    <!-- Controls -->
+    <div class="px-5 pt-2 space-y-3">
+      <!-- Stat selector -->
+      <div class="flex gap-2">
+        <button
+          v-for="s in stats" :key="s.key"
+          class="flex-1 py-1.5 rounded-lg text-xs font-semibold uppercase tracking-wider transition-colors"
+          :class="stat === s.key ? 'bg-black text-white' : 'bg-gray-100 text-gray-400'"
+          @click="stat = s.key"
+        >{{ s.label }}</button>
+      </div>
+
+      <!-- Period selector -->
+      <div class="flex gap-2">
+        <button
+          v-for="p in [{ key: 'week' as Period, label: 'Week' }, { key: 'month' as Period, label: 'Month' }]"
+          :key="p.key"
+          class="flex-1 py-1.5 rounded-lg text-xs font-semibold uppercase tracking-wider transition-colors"
+          :class="period === p.key ? 'bg-black text-white' : 'bg-gray-100 text-gray-400'"
+          @click="setPeriod(p.key)"
+        >{{ p.label }}</button>
+      </div>
+
+      <!-- Min threshold -->
+      <div class="flex items-center gap-2 pt-1">
+        <span class="text-xs font-semibold uppercase tracking-wider text-gray-400 w-8">Min</span>
+        <input
+          type="number" min="0" placeholder="—"
+          v-model="currentMinStr"
+          class="w-20 text-sm font-bold text-right bg-transparent border-b border-gray-200 focus:border-black focus:outline-none"
+        />
+        <span class="text-xs text-gray-400">{{ statUnit }}</span>
+        <button
+          v-if="minValue != null"
+          class="ml-1 text-xs text-gray-300 hover:text-gray-500 transition-colors"
+          @click="currentMinStr = ''"
+        >✕</button>
       </div>
     </div>
   </div>
