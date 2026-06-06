@@ -178,9 +178,9 @@ const yTicks = computed(() => {
 })
 
 const slotW = computed(() => innerW / days.value.length)
-const barW = computed(() => Math.max(slotW.value * 0.65, 1))
+const barW = computed(() => Math.max(slotW.value, 1))
 
-function barX(i: number) { return PL + i * slotW.value + (slotW.value - barW.value) / 2 }
+function barX(i: number) { return PL + i * slotW.value }
 function valToY(v: number) { return PT + innerH - (v / chartMax.value) * innerH }
 function barHeight(v: number) { return (v / chartMax.value) * innerH }
 
@@ -299,6 +299,15 @@ const stats: { key: Stat; label: string }[] = [
           :x="barX(i)" :y="valToY(d.value)"
           :width="barW" :height="barHeight(d.value)"
           :fill="d.date === effectiveSelected ? '#111827' : '#d1d5db'"
+        />
+
+        <!-- Full-height tap targets (mobile) -->
+        <rect
+          v-for="(d, i) in chartData"
+          :key="'t' + d.date"
+          :x="barX(i)" :y="PT"
+          :width="barW" :height="innerH"
+          fill="transparent"
           class="cursor-pointer"
           @click="selectBar(d.date)"
         />
