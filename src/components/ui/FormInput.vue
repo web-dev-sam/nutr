@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { ref } from 'vue'
+
 const props = withDefaults(defineProps<{
   modelValue?: string | number
   readonly?: boolean
@@ -6,10 +8,14 @@ const props = withDefaults(defineProps<{
 }>(), { variant: 'default' })
 
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
+
+const inputEl = ref<HTMLInputElement | null>(null)
+defineExpose({ focus: () => inputEl.value?.focus() })
 </script>
 
 <template>
   <input
+    ref="inputEl"
     :value="modelValue"
     :readonly="readonly"
     class="outline-none bg-transparent transition-colors"

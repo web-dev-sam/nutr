@@ -14,7 +14,7 @@ const editingId = ref<string | null>(null)
 export function useFoodEntries() {
   const todaysEntries = computed<[string, FoodEntry][]>(() =>
     Object.entries(store.value[currentDateString.value] ?? {}).sort(
-      ([, a], [, b]) => b.proteinPer100g * b.amountEaten - a.proteinPer100g * a.amountEaten,
+      ([a], [b]) => a.localeCompare(b),
     ),
   )
 

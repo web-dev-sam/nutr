@@ -31,6 +31,11 @@ export type NutritionData = {
   fiberPer100g?: number
 }
 
+export type ExerciseEntry = {
+  kcalBurned: number
+  date: string
+}
+
 export type FoodGroup = {
   id: string
   name: string

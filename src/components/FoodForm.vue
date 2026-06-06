@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, nextTick } from 'vue'
 import { useOpenFoodFacts } from '@/composables/useOpenFoodFacts'
 import { useFoodEntries } from '@/composables/useFoodEntries'
 import { useProfile } from '@/composables/useProfile'
@@ -58,6 +58,7 @@ const amountStr = ref('100')
 const proteinPer100g = ref('')
 const kcalPer100g = ref('')
 const fiberPer100g = ref('')
+const amountInput = ref<{ focus: () => void } | null>(null)
 const showScanner = ref(false)
 const suggestionsOpen = ref(false)
 const containerMode = ref(false)
@@ -240,6 +241,7 @@ function applySuggestion(s: { name: string; prot: number; kcal: number; fiber: n
   kcalPer100g.value = String(s.kcal)
   fiberPer100g.value = String(s.fiber)
   suggestionsOpen.value = false
+  nextTick(() => amountInput.value?.focus())
 }
 
 function hideSuggestions() {
@@ -264,6 +266,7 @@ function applyNutrition(data: NutritionData) {
   proteinPer100g.value = String(data.proteinPer100g)
   if (data.kcalPer100g != null) kcalPer100g.value = String(data.kcalPer100g)
   if (data.fiberPer100g != null) fiberPer100g.value = String(data.fiberPer100g)
+  nextTick(() => amountInput.value?.focus())
 }
 
 function submit() {
@@ -381,6 +384,7 @@ function submit() {
         <div>
           <FormLabel class="mb-1">{{ amountLabel }}</FormLabel>
           <FormInput
+            ref="amountInput"
             v-model="amountStr"
             class="w-full"
             :placeholder="isClosingContainer ? 'End weight' : '100'"

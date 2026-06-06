@@ -2,10 +2,13 @@
 import { ref, computed } from 'vue'
 import { calcEntryNutrients } from '@/utils/nutrition'
 import { useFoodEntries } from '@/composables/useFoodEntries'
+import { useExerciseEntries } from '@/composables/useExerciseEntries'
 import { useDateNavigation } from '@/composables/useDateNavigation'
 import { useGroups } from '@/composables/useGroups'
 import FoodItem from '@/components/FoodItem.vue'
 import FoodForm from '@/components/FoodForm.vue'
+import ExerciseItem from '@/components/ExerciseItem.vue'
+import ExerciseForm from '@/components/ExerciseForm.vue'
 import GroupItem from '@/components/GroupItem.vue'
 import PortionForm from '@/components/PortionForm.vue'
 import DateHeader from '@/components/ui/DateHeader.vue'
@@ -15,6 +18,7 @@ import IconButton from '@/components/ui/IconButton.vue'
 import FormInput from '@/components/ui/FormInput.vue'
 import type { FoodGroup } from '@/types'
 import IcnPlus from '~icons/lucide/plus'
+import IcnFlame from '~icons/lucide/flame'
 import IcnX from '~icons/lucide/x'
 
 const {
@@ -29,8 +33,17 @@ const {
   getGroupConsumedPct,
   getContainerRemainingWeight,
 } = useFoodEntries()
+const { todaysExercises, totalKcalBurned, saveExercise, deleteExercise } = useExerciseEntries()
 const { formattedDate, isToday, previousDay, nextDay, goToToday } = useDateNavigation()
 const { allGroups, isActive, createGroup, deleteGroup } = useGroups()
+
+const showExerciseForm = ref(false)
+
+const combinedEntries = computed(() => {
+  const foods = todaysEntries.value.map(([id, entry]) => ({ kind: 'food' as const, id, entry }))
+  const exercises = todaysExercises.value.map(([id, entry]) => ({ kind: 'exercise' as const, id, entry }))
+  return [...foods, ...exercises].sort((a, b) => a.id.localeCompare(b.id))
+})
 
 const showForm = ref(false)
 const containerPrefill = ref<{
@@ -145,10 +158,12 @@ const summaryProtein = computed(() => {
     .reduce((s, [, e]) => s + calcEntryNutrients(e).protein, 0)
 })
 const summaryKcal = computed(() => {
-  if (!selectionMode.value || selectedIds.value.length === 0) return totalKcal.value
-  return todaysEntries.value
-    .filter(([id]) => selectedIds.value.includes(id))
-    .reduce((s, [, e]) => s + (calcEntryNutrients(e).kcal ?? 0), 0)
+  const food = selectionMode.value && selectedIds.value.length > 0
+    ? todaysEntries.value
+        .filter(([id]) => selectedIds.value.includes(id))
+        .reduce((s, [, e]) => s + (calcEntryNutrients(e).kcal ?? 0), 0)
+    : totalKcal.value
+  return food - totalKcalBurned.value
 })
 const summaryFiber = computed(() => {
   if (!selectionMode.value || selectedIds.value.length === 0) return totalFiber.value
@@ -204,23 +219,29 @@ const summaryFiber = computed(() => {
         </div>
       </div>
 
-      <!-- Food items -->
+      <!-- Food + exercise items -->
       <div class="mt-1 border-t border-gray-100">
-        <FoodItem
-          v-for="[id, entry] in todaysEntries"
-          :key="id"
-          :entry="entry"
-          :selection-mode="selectionMode"
-          :selected="selectedIds.includes(id)"
-          :active="activeId === id"
-          :container-empty="entry.containerStart != null && entry.containerEnd != null && getContainerRemainingWeight(entry.name) === 0"
-          @edit="openEdit(id)"
-          @add-next="openAddNext(id)"
-          @delete="deleteEntry(id)"
-          @toggle-select="toggleSelect(id)"
-          @activate="setActive(id)"
-        />
-        <div v-if="todaysEntries.length === 0" class="px-5 py-10 text-center text-sm text-gray-400">
+        <template v-for="item in combinedEntries" :key="item.id">
+          <FoodItem
+            v-if="item.kind === 'food'"
+            :entry="item.entry"
+            :selection-mode="selectionMode"
+            :selected="selectedIds.includes(item.id)"
+            :active="activeId === item.id"
+            :container-empty="item.entry.containerStart != null && item.entry.containerEnd != null && getContainerRemainingWeight(item.entry.name) === 0"
+            @edit="openEdit(item.id)"
+            @add-next="openAddNext(item.id)"
+            @delete="deleteEntry(item.id)"
+            @toggle-select="toggleSelect(item.id)"
+            @activate="setActive(item.id)"
+          />
+          <ExerciseItem
+            v-else
+            :entry="item.entry"
+            @delete="deleteExercise(item.id)"
+          />
+        </template>
+        <div v-if="combinedEntries.length === 0" class="px-5 py-10 text-center text-sm text-gray-400">
           No entries yet.
         </div>
       </div>
@@ -248,6 +269,13 @@ const summaryFiber = computed(() => {
         <IcnPlus class="w-4 h-4" />
         Add Entry
       </AppButton>
+      <OutlineButton
+        size="lg"
+        class="px-4"
+        @click="showExerciseForm = true"
+      >
+        <IcnFlame class="w-4 h-4" />
+      </OutlineButton>
       <OutlineButton
         v-if="!selectionMode && todaysEntries.length >= 2"
         size="lg"
@@ -302,5 +330,11 @@ const summaryFiber = computed(() => {
     :consumed-pct="getGroupConsumedPct(portionGroup.id)"
     @logged="portionGroup = null"
     @close="portionGroup = null"
+  />
+
+  <ExerciseForm
+    v-if="showExerciseForm"
+    @save="(kcal) => { saveExercise(kcal); showExerciseForm = false }"
+    @close="showExerciseForm = false"
   />
 </template>

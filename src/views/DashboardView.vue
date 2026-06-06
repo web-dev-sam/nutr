@@ -2,6 +2,7 @@
 import { ref, computed } from 'vue'
 import { useLocalStorage } from '@vueuse/core'
 import { useFoodEntries } from '@/composables/useFoodEntries'
+import { useExerciseEntries } from '@/composables/useExerciseEntries'
 import { useProfile } from '@/composables/useProfile'
 import IcnChevLeft from '~icons/lucide/chevron-left'
 import IcnChevRight from '~icons/lucide/chevron-right'
@@ -10,6 +11,7 @@ type Stat = 'kcal' | 'protein' | 'fiber'
 type Period = 'week' | 'month'
 
 const { getDayTotals } = useFoodEntries()
+const { getDayKcalBurned } = useExerciseEntries()
 const { tdee, calorieGoal, proteinGoal, fiberGoal } = useProfile()
 
 const nullNumSerializer = {
@@ -19,6 +21,9 @@ const nullNumSerializer = {
 const minKcal = useLocalStorage<number | null>('nutr-min-kcal', null, { serializer: nullNumSerializer })
 const minProtein = useLocalStorage<number | null>('nutr-min-protein', null, { serializer: nullNumSerializer })
 const minFiber = useLocalStorage<number | null>('nutr-min-fiber', null, { serializer: nullNumSerializer })
+const maxKcal = useLocalStorage<number | null>('nutr-max-kcal', null, { serializer: nullNumSerializer })
+const maxProtein = useLocalStorage<number | null>('nutr-max-protein', null, { serializer: nullNumSerializer })
+const maxFiber = useLocalStorage<number | null>('nutr-max-fiber', null, { serializer: nullNumSerializer })
 
 const period = ref<Period>('month')
 const stat = ref<Stat>('kcal')
@@ -100,6 +105,12 @@ const minValue = computed(() => {
   return minFiber.value
 })
 
+const maxValue = computed(() => {
+  if (stat.value === 'kcal') return maxKcal.value
+  if (stat.value === 'protein') return maxProtein.value
+  return maxFiber.value
+})
+
 const currentMinStr = computed({
   get: () => (minValue.value != null ? String(minValue.value) : ''),
   set: (s: string) => {
@@ -111,12 +122,24 @@ const currentMinStr = computed({
   },
 })
 
+const currentMaxStr = computed({
+  get: () => (maxValue.value != null ? String(maxValue.value) : ''),
+  set: (s: string) => {
+    const n = parseFloat(s)
+    const v = isNaN(n) || n <= 0 ? null : Math.round(n)
+    if (stat.value === 'kcal') maxKcal.value = v
+    else if (stat.value === 'protein') maxProtein.value = v
+    else maxFiber.value = v
+  },
+})
+
 const statUnit = computed(() => (stat.value === 'kcal' ? 'kcal' : 'g'))
 
 const chartData = computed(() =>
   days.value.map((date) => {
     const t = getDayTotals(date)
-    const value = stat.value === 'kcal' ? t.kcal : stat.value === 'protein' ? t.protein : t.fiber
+    const raw = stat.value === 'kcal' ? t.kcal : stat.value === 'protein' ? t.protein : t.fiber
+    const value = stat.value === 'kcal' ? Math.max(0, raw - getDayKcalBurned(date)) : raw
     return { date, value }
   }),
 )
@@ -132,7 +155,7 @@ const innerW = W - PL - PR
 const innerH = H - PT - PB
 
 const rawMax = computed(() =>
-  Math.max(...chartData.value.map((d) => d.value), goalValue.value, minValue.value ?? 0, 1),
+  Math.max(...chartData.value.map((d) => d.value), goalValue.value, minValue.value ?? 0, maxValue.value ?? 0, 1),
 )
 
 function niceStep(max: number): number {
@@ -163,6 +186,7 @@ function barHeight(v: number) { return (v / chartMax.value) * innerH }
 
 const goalY = computed(() => valToY(goalValue.value))
 const minY = computed(() => (minValue.value != null ? valToY(minValue.value) : null))
+const maxY = computed(() => (maxValue.value != null ? valToY(maxValue.value) : null))
 
 const xLabels = computed(() =>
   days.value.flatMap((date, i) => {
@@ -231,6 +255,43 @@ const stats: { key: Stat; label: string }[] = [
           >{{ tick.toLocaleString() }}</text>
         </g>
 
+        <!-- Min line — grey, 1px -->
+        <g v-if="minY !== null">
+          <line
+            :x1="PL" :y1="minY"
+            :x2="PL + innerW" :y2="minY"
+            stroke="#9ca3af" stroke-width="1" stroke-dasharray="4 3"
+          />
+          <text
+            :x="PL + innerW + 4" :y="minY + 3.5"
+            text-anchor="start" font-size="8.5" fill="#9ca3af"
+          >min</text>
+        </g>
+
+        <!-- Goal line — black, 1px -->
+        <line
+          :x1="PL" :y1="goalY"
+          :x2="PL + innerW" :y2="goalY"
+          stroke="#111827" stroke-width="1" stroke-dasharray="4 3"
+        />
+        <text
+          :x="PL + innerW + 4" :y="goalY + 3.5"
+          text-anchor="start" font-size="8.5" fill="#111827"
+        >goal</text>
+
+        <!-- Max line — grey, 1px -->
+        <g v-if="maxY !== null">
+          <line
+            :x1="PL" :y1="maxY"
+            :x2="PL + innerW" :y2="maxY"
+            stroke="#9ca3af" stroke-width="1" stroke-dasharray="4 3"
+          />
+          <text
+            :x="PL + innerW + 4" :y="maxY + 3.5"
+            text-anchor="start" font-size="8.5" fill="#9ca3af"
+          >max</text>
+        </g>
+
         <!-- Bars -->
         <rect
           v-for="(d, i) in chartData"
@@ -241,30 +302,6 @@ const stats: { key: Stat; label: string }[] = [
           class="cursor-pointer"
           @click="selectBar(d.date)"
         />
-
-        <!-- Min line — red, 1px -->
-        <g v-if="minY !== null">
-          <line
-            :x1="PL" :y1="minY"
-            :x2="PL + innerW" :y2="minY"
-            stroke="#ef4444" stroke-width="1" stroke-dasharray="4 3"
-          />
-          <text
-            :x="PL + innerW + 4" :y="minY + 3.5"
-            text-anchor="start" font-size="8.5" fill="#ef4444"
-          >min</text>
-        </g>
-
-        <!-- Goal line — grey, 1px -->
-        <line
-          :x1="PL" :y1="goalY"
-          :x2="PL + innerW" :y2="goalY"
-          stroke="#9ca3af" stroke-width="1" stroke-dasharray="4 3"
-        />
-        <text
-          :x="PL + innerW + 4" :y="goalY + 3.5"
-          text-anchor="start" font-size="8.5" fill="#9ca3af"
-        >goal</text>
 
         <!-- X-axis labels -->
         <text
@@ -307,20 +344,36 @@ const stats: { key: Stat; label: string }[] = [
         >{{ p.label }}</button>
       </div>
 
-      <!-- Min threshold -->
-      <div class="flex items-center gap-2 pt-1">
-        <span class="text-xs font-semibold uppercase tracking-wider text-gray-400 w-8">Min</span>
-        <input
-          type="number" min="0" placeholder="—"
-          v-model="currentMinStr"
-          class="w-20 text-sm font-bold text-right bg-transparent border-b border-gray-200 focus:border-black focus:outline-none"
-        />
-        <span class="text-xs text-gray-400">{{ statUnit }}</span>
-        <button
-          v-if="minValue != null"
-          class="ml-1 text-xs text-gray-300 hover:text-gray-500 transition-colors"
-          @click="currentMinStr = ''"
-        >✕</button>
+      <!-- Min / Max thresholds -->
+      <div class="flex gap-4 pt-1">
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-semibold uppercase tracking-wider text-gray-400 w-8">Min</span>
+          <input
+            type="number" min="0" placeholder="—"
+            v-model="currentMinStr"
+            class="w-20 text-sm font-bold text-right bg-transparent border-b border-gray-200 focus:border-black focus:outline-none"
+          />
+          <span class="text-xs text-gray-400">{{ statUnit }}</span>
+          <button
+            v-if="minValue != null"
+            class="ml-1 text-xs text-gray-300 hover:text-gray-500 transition-colors"
+            @click="currentMinStr = ''"
+          >✕</button>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-semibold uppercase tracking-wider text-gray-800 w-8">Max</span>
+          <input
+            type="number" min="0" placeholder="—"
+            v-model="currentMaxStr"
+            class="w-20 text-sm font-bold text-right bg-transparent border-b border-gray-200 focus:border-black focus:outline-none"
+          />
+          <span class="text-xs text-gray-400">{{ statUnit }}</span>
+          <button
+            v-if="maxValue != null"
+            class="ml-1 text-xs text-gray-300 hover:text-gray-500 transition-colors"
+            @click="currentMaxStr = ''"
+          >✕</button>
+        </div>
       </div>
     </div>
   </div>
