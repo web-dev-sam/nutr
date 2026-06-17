@@ -7,12 +7,12 @@ import { useProfile } from '@/composables/useProfile'
 import IcnChevLeft from '~icons/lucide/chevron-left'
 import IcnChevRight from '~icons/lucide/chevron-right'
 
-type Stat = 'kcal' | 'protein' | 'fiber'
+type Stat = 'kcal' | 'protein' | 'fiber' | 'water'
 type Period = 'week' | 'month'
 
-const { getDayTotals } = useFoodEntries()
+const { getDayTotals, getDayWater } = useFoodEntries()
 const { getDayKcalBurned } = useExerciseEntries()
-const { tdee, calorieGoal, proteinGoal, fiberGoal } = useProfile()
+const { tdee, calorieGoal, proteinGoal, fiberGoal, waterGoal } = useProfile()
 
 const nullNumSerializer = {
   read: (v: string) => { const n = parseFloat(v); return isNaN(n) ? null : n },
@@ -21,9 +21,11 @@ const nullNumSerializer = {
 const minKcal = useLocalStorage<number | null>('nutr-min-kcal', null, { serializer: nullNumSerializer })
 const minProtein = useLocalStorage<number | null>('nutr-min-protein', null, { serializer: nullNumSerializer })
 const minFiber = useLocalStorage<number | null>('nutr-min-fiber', null, { serializer: nullNumSerializer })
+const minWater = useLocalStorage<number | null>('nutr-min-water', null, { serializer: nullNumSerializer })
 const maxKcal = useLocalStorage<number | null>('nutr-max-kcal', null, { serializer: nullNumSerializer })
 const maxProtein = useLocalStorage<number | null>('nutr-max-protein', null, { serializer: nullNumSerializer })
 const maxFiber = useLocalStorage<number | null>('nutr-max-fiber', null, { serializer: nullNumSerializer })
+const maxWater = useLocalStorage<number | null>('nutr-max-water', null, { serializer: nullNumSerializer })
 
 const period = ref<Period>('month')
 const stat = ref<Stat>('kcal')
@@ -96,18 +98,21 @@ const days = computed<string[]>(() => {
 const goalValue = computed(() => {
   if (stat.value === 'kcal') return calorieGoal.value ?? tdee.value
   if (stat.value === 'protein') return proteinGoal.value
+  if (stat.value === 'water') return waterGoal.value
   return fiberGoal.value
 })
 
 const minValue = computed(() => {
   if (stat.value === 'kcal') return minKcal.value
   if (stat.value === 'protein') return minProtein.value
+  if (stat.value === 'water') return minWater.value
   return minFiber.value
 })
 
 const maxValue = computed(() => {
   if (stat.value === 'kcal') return maxKcal.value
   if (stat.value === 'protein') return maxProtein.value
+  if (stat.value === 'water') return maxWater.value
   return maxFiber.value
 })
 
@@ -118,6 +123,7 @@ const currentMinStr = computed({
     const v = isNaN(n) || n <= 0 ? null : Math.round(n)
     if (stat.value === 'kcal') minKcal.value = v
     else if (stat.value === 'protein') minProtein.value = v
+    else if (stat.value === 'water') minWater.value = v
     else minFiber.value = v
   },
 })
@@ -129,16 +135,23 @@ const currentMaxStr = computed({
     const v = isNaN(n) || n <= 0 ? null : Math.round(n)
     if (stat.value === 'kcal') maxKcal.value = v
     else if (stat.value === 'protein') maxProtein.value = v
+    else if (stat.value === 'water') maxWater.value = v
     else maxFiber.value = v
   },
 })
 
-const statUnit = computed(() => (stat.value === 'kcal' ? 'kcal' : 'g'))
+const statUnit = computed(() => (stat.value === 'kcal' ? 'kcal' : stat.value === 'water' ? 'ml' : 'g'))
 
 const chartData = computed(() =>
   days.value.map((date) => {
     const t = getDayTotals(date)
-    const raw = stat.value === 'kcal' ? t.kcal : stat.value === 'protein' ? t.protein : t.fiber
+    const raw = stat.value === 'kcal'
+      ? t.kcal
+      : stat.value === 'protein'
+        ? t.protein
+        : stat.value === 'water'
+          ? getDayWater(date)
+          : t.fiber
     const value = stat.value === 'kcal' ? Math.max(0, raw - getDayKcalBurned(date)) : raw
     return { date, value }
   }),
@@ -223,6 +236,7 @@ const stats: { key: Stat; label: string }[] = [
   { key: 'kcal', label: 'Calories' },
   { key: 'protein', label: 'Protein' },
   { key: 'fiber', label: 'Fiber' },
+  { key: 'water', label: 'Water' },
 ]
 </script>
 
