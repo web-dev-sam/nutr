@@ -45,10 +45,30 @@ const { allGroups, isActive, createGroup, deleteGroup } = useGroups()
 const showExerciseForm = ref(false)
 const showWaterForm = ref(false)
 
+// Categorize an entry into a meal based on the time it was added.
+// Entry ids are millisecond epoch timestamps (Date.now()).
+//   Breakfast: 04:00–10:59 · Lunch: 11:00–16:59 · Dinner: 17:00–03:59
+type Meal = 'Breakfast' | 'Lunch' | 'Dinner'
+function mealForId(id: string): Meal {
+  const h = new Date(Number(id)).getHours()
+  if (h >= 4 && h < 11) return 'Breakfast'
+  if (h >= 11 && h < 17) return 'Lunch'
+  return 'Dinner'
+}
+
 const combinedEntries = computed(() => {
   const foods = todaysEntries.value.map(([id, entry]) => ({ kind: 'food' as const, id, entry }))
   const exercises = todaysExercises.value.map(([id, entry]) => ({ kind: 'exercise' as const, id, entry }))
-  return [...foods, ...exercises].sort((a, b) => a.id.localeCompare(b.id))
+  const sorted = [...foods, ...exercises].sort((a, b) => a.id.localeCompare(b.id))
+  // Items stay in time order; flag the first item of each meal run so a
+  // heading can be rendered above it.
+  let prevMeal: Meal | null = null
+  return sorted.map((item) => {
+    const meal = mealForId(item.id)
+    const showHeading = meal !== prevMeal
+    prevMeal = meal
+    return { ...item, meal, showHeading }
+  })
 })
 
 const showForm = ref(false)
@@ -232,6 +252,12 @@ const summaryFiber = computed(() => {
       <!-- Food + exercise items -->
       <div class="mt-1 border-t border-gray-100">
         <template v-for="item in combinedEntries" :key="item.id">
+          <div
+            v-if="item.showHeading"
+            class="px-5 pt-4 pb-1 text-[10px] font-semibold uppercase tracking-widest text-gray-400"
+          >
+            {{ item.meal }}
+          </div>
           <FoodItem
             v-if="item.kind === 'food'"
             :entry="item.entry"
