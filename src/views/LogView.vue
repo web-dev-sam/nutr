@@ -9,6 +9,7 @@ import FoodItem from '@/components/FoodItem.vue'
 import FoodForm from '@/components/FoodForm.vue'
 import ExerciseItem from '@/components/ExerciseItem.vue'
 import ExerciseForm from '@/components/ExerciseForm.vue'
+import WaterForm from '@/components/WaterForm.vue'
 import GroupItem from '@/components/GroupItem.vue'
 import PortionForm from '@/components/PortionForm.vue'
 import DateHeader from '@/components/ui/DateHeader.vue'
@@ -19,6 +20,7 @@ import FormInput from '@/components/ui/FormInput.vue'
 import type { FoodGroup } from '@/types'
 import IcnPlus from '~icons/lucide/plus'
 import IcnFlame from '~icons/lucide/flame'
+import IcnDroplet from '~icons/lucide/droplet'
 import IcnX from '~icons/lucide/x'
 
 const {
@@ -26,6 +28,9 @@ const {
   totalProtein,
   totalKcal,
   totalFiber,
+  totalWater,
+  recentWaters,
+  saveWater,
   editingEntry,
   editingId,
   saveEntry,
@@ -38,6 +43,7 @@ const { formattedDate, isToday, previousDay, nextDay, goToToday } = useDateNavig
 const { allGroups, isActive, createGroup, deleteGroup } = useGroups()
 
 const showExerciseForm = ref(false)
+const showWaterForm = ref(false)
 
 const combinedEntries = computed(() => {
   const foods = todaysEntries.value.map(([id, entry]) => ({ kind: 'food' as const, id, entry }))
@@ -203,6 +209,10 @@ const summaryFiber = computed(() => {
             <span class="text-2xl font-black">{{ r(summaryFiber) }}g</span>
             <span class="text-[10px] font-semibold uppercase tracking-widest text-gray-400">fib</span>
           </div>
+          <div class="flex items-baseline gap-1">
+            <span class="text-2xl font-black">{{ r(totalWater) }}</span>
+            <span class="text-[10px] font-semibold uppercase tracking-widest text-gray-400">ml</span>
+          </div>
         </div>
       </div>
 
@@ -277,6 +287,13 @@ const summaryFiber = computed(() => {
         <IcnFlame class="w-4 h-4" />
       </OutlineButton>
       <OutlineButton
+        size="lg"
+        class="px-4"
+        @click="showWaterForm = true"
+      >
+        <IcnDroplet class="w-4 h-4" />
+      </OutlineButton>
+      <OutlineButton
         v-if="!selectionMode && todaysEntries.length >= 2"
         size="lg"
         class="px-4"
@@ -336,5 +353,12 @@ const summaryFiber = computed(() => {
     v-if="showExerciseForm"
     @save="(kcal) => { saveExercise(kcal); showExerciseForm = false }"
     @close="showExerciseForm = false"
+  />
+
+  <WaterForm
+    v-if="showWaterForm"
+    :recents="recentWaters"
+    @save="(amt, name) => { saveWater(amt, name); showWaterForm = false }"
+    @close="showWaterForm = false"
   />
 </template>

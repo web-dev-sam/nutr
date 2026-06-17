@@ -22,6 +22,12 @@ const calorieGoal = useLocalStorage<number | null>('nutr-calorie-goal', null, {
     write: (v) => (v == null ? '' : String(v)),
   },
 })
+const waterGoalOverride = useLocalStorage<number | null>('nutr-water-goal', null, {
+  serializer: {
+    read: (v) => { const n = Number.parseFloat(v); return Number.isNaN(n) ? null : n },
+    write: (v) => (v == null ? '' : String(v)),
+  },
+})
 
 export function useProfile() {
   const hasProfile = computed(() => profile.value !== null)
@@ -57,9 +63,13 @@ export function useProfile() {
 
   const proteinGoal = computed(() => proteinGoalOverride.value ?? calculatedProteinGoal.value)
 
+  // Default water goal: 30ml per kg of bodyweight.
+  const calculatedWaterGoal = computed(() => Math.round((parseFloat(profile.value?.weight ?? '') || 70) * 30))
+  const waterGoal = computed(() => waterGoalOverride.value ?? calculatedWaterGoal.value)
+
   function saveProfile(p: UserProfile) {
     profile.value = p
   }
 
-  return { profile, hasProfile, tdee, proteinGoal, proteinGoalOverride, fiberGoal, calorieGoal, calculatedProteinGoal, saveProfile }
+  return { profile, hasProfile, tdee, proteinGoal, proteinGoalOverride, fiberGoal, calorieGoal, calculatedProteinGoal, waterGoal, waterGoalOverride, calculatedWaterGoal, saveProfile }
 }

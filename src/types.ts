@@ -12,6 +12,9 @@ export type FoodEntry = {
   // Portion entry (REQ-30):
   groupId?: string
   percentage?: number
+  // Water tracking: stored as a food entry (amountEaten = ml, nutrients = 0),
+  // excluded from the log list / nutrient totals, surfaced only as a water total.
+  isWater?: boolean
 }
 
 export type UserProfile = {

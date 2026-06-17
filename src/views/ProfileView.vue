@@ -16,6 +16,8 @@ const {
   fiberGoal,
   calorieGoal,
   calculatedProteinGoal,
+  waterGoalOverride,
+  calculatedWaterGoal,
   tdee,
 } = useProfile()
 
@@ -53,6 +55,11 @@ function setProteinGoal(e: Event) {
 function setFiberGoal(e: Event) {
   const val = parseInt((e.target as HTMLInputElement).value)
   if (!isNaN(val) && val > 0) fiberGoal.value = val
+}
+
+function setWaterGoal(e: Event) {
+  const val = parseInt((e.target as HTMLInputElement).value)
+  waterGoalOverride.value = !isNaN(val) && val > 0 ? val : null
 }
 
 function setCalorieGoal(e: Event) {
@@ -166,7 +173,7 @@ const syncLabel = computed(() => {
         </div>
       </div>
 
-      <div class="flex items-center justify-between">
+      <div class="flex items-center justify-between mb-5">
         <div>
           <div class="text-sm font-semibold">Fiber</div>
           <div class="text-[10px] text-gray-400">WHO: 25g</div>
@@ -180,6 +187,24 @@ const syncLabel = computed(() => {
             class="w-16 text-right border-b-2 border-black text-xl font-bold outline-none bg-transparent pb-0.5"
           />
           <span class="text-sm text-gray-400">g</span>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between">
+        <div>
+          <div class="text-sm font-semibold">Water</div>
+          <div class="text-[10px] text-gray-400">Default: {{ calculatedWaterGoal.toLocaleString() }}ml (30ml/kg)</div>
+        </div>
+        <div class="flex items-baseline gap-1">
+          <input
+            type="number"
+            inputmode="numeric"
+            :value="waterGoalOverride ?? ''"
+            :placeholder="calculatedWaterGoal.toLocaleString()"
+            @input="setWaterGoal"
+            class="w-20 text-right border-b-2 border-black text-xl font-bold outline-none bg-transparent pb-0.5 placeholder:text-gray-300 placeholder:font-normal"
+          />
+          <span class="text-sm text-gray-400">ml</span>
         </div>
       </div>
     </div>
@@ -198,7 +223,7 @@ const syncLabel = computed(() => {
         <!-- Instructions -->
         <p class="text-xs text-gray-400 leading-relaxed">
           Connect your own Supabase project for cloud backup and multi-device sync.
-          Run <code class="bg-gray-100 px-1">supabase/migrations/001_initial.sql</code> first.
+          Run the SQL files in <code class="bg-gray-100 px-1">supabase/migrations/</code> in order first.
         </p>
 
         <div>

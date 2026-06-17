@@ -10,7 +10,7 @@ type SyncOp =
   | { type: 'deleteEntry'; id: string }
   | { type: 'upsertGroup'; id: string; group: FoodGroup }
   | { type: 'deleteGroup'; id: string }
-  | { type: 'upsertSettings'; profile: UserProfile; proteinGoalOverride: number | null; fiberGoal: number }
+  | { type: 'upsertSettings'; profile: UserProfile; proteinGoalOverride: number | null; fiberGoal: number; waterGoalOverride: number | null }
 
 const foodStore = useLocalStorage<FoodStore>('nutr-foods', {})
 const groupStore = useLocalStorage<Record<string, FoodGroup>>('nutr-groups', {})
@@ -27,6 +27,12 @@ const proteinGoalOverride = useLocalStorage<number | null>('nutr-protein-goal', 
   },
 })
 const fiberGoal = useLocalStorage<number>('nutr-fiber-goal', 25)
+const waterGoalOverride = useLocalStorage<number | null>('nutr-water-goal', null, {
+  serializer: {
+    read: (v) => { const n = Number.parseFloat(v); return Number.isNaN(n) ? null : n },
+    write: (v) => (v == null ? '' : String(v)),
+  },
+})
 const syncQueue = useLocalStorage<SyncOp[]>('nutr-sync-queue', [])
 
 const syncStatus = ref<'idle' | 'syncing' | 'error' | 'ok'>('idle')
@@ -56,6 +62,7 @@ export function useSupabaseSync() {
       start_auto_filled: e.startAutoFilled ?? null,
       group_id: e.groupId ?? null,
       percentage: e.percentage ?? null,
+      is_water: e.isWater ?? null,
     }
   }
 
@@ -71,7 +78,7 @@ export function useSupabaseSync() {
     }
   }
 
-  function settingsRow(p: UserProfile, proteinOverride: number | null, fiber: number) {
+  function settingsRow(p: UserProfile, proteinOverride: number | null, fiber: number, waterOverride: number | null) {
     return {
       id: 'default',
       weight: p.weight,
@@ -82,6 +89,7 @@ export function useSupabaseSync() {
       goal: p.goal,
       protein_goal_override: proteinOverride ?? null,
       fiber_goal: fiber,
+      water_goal_override: waterOverride ?? null,
       updated_at: new Date().toISOString(),
     }
   }
@@ -105,7 +113,7 @@ export function useSupabaseSync() {
         await client.from('food_groups').delete().eq('id', op.id).throwOnError()
         break
       case 'upsertSettings':
-        await client.from('user_settings').upsert(settingsRow(op.profile, op.proteinGoalOverride, op.fiberGoal)).throwOnError()
+        await client.from('user_settings').upsert(settingsRow(op.profile, op.proteinGoalOverride, op.fiberGoal, op.waterGoalOverride)).throwOnError()
         break
     }
   }
@@ -162,6 +170,7 @@ export function useSupabaseSync() {
             startAutoFilled: row.start_auto_filled ?? undefined,
             groupId: row.group_id ?? undefined,
             percentage: row.percentage ?? undefined,
+            isWater: row.is_water ?? undefined,
           }
         }
       }
@@ -192,6 +201,7 @@ export function useSupabaseSync() {
         }
         proteinGoalOverride.value = s.protein_goal_override ?? null
         fiberGoal.value = s.fiber_goal ?? 25
+        waterGoalOverride.value = s.water_goal_override ?? null
       }
 
       syncQueue.value = []
@@ -257,7 +267,7 @@ export function useSupabaseSync() {
 
       if (profile.value) {
         await client.from('user_settings').upsert(
-          settingsRow(profile.value, proteinGoalOverride.value, fiberGoal.value),
+          settingsRow(profile.value, proteinGoalOverride.value, fiberGoal.value, waterGoalOverride.value),
         ).throwOnError()
       }
 
@@ -323,7 +333,7 @@ export function useSupabaseSync() {
     )
 
     watch(
-      [profile, proteinGoalOverride, fiberGoal],
+      [profile, proteinGoalOverride, fiberGoal, waterGoalOverride],
       () => {
         if (!isConfigured.value || isPulling || !profile.value) return
         dispatch({
@@ -331,6 +341,7 @@ export function useSupabaseSync() {
           profile: { ...profile.value },
           proteinGoalOverride: proteinGoalOverride.value,
           fiberGoal: fiberGoal.value,
+          waterGoalOverride: waterGoalOverride.value,
         })
       },
       { deep: true },
