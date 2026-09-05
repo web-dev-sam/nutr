@@ -1,7 +1,7 @@
 import { computed } from 'vue'
 import { useLocalStorage } from '@vueuse/core'
 import type { UserProfile } from '@/types'
-import { calcBMR, calcTDEE, calcProteinGoal } from '@/utils/nutrition'
+import { calcBMR, calcTDEE, calcProteinGoal, calcCarbsGoal, calcFatGoal } from '@/utils/nutrition'
 
 const profile = useLocalStorage<UserProfile | null>('nutr-profile', null, {
   serializer: {
@@ -23,6 +23,18 @@ const calorieGoal = useLocalStorage<number | null>('nutr-calorie-goal', null, {
   },
 })
 const waterGoalOverride = useLocalStorage<number | null>('nutr-water-goal', null, {
+  serializer: {
+    read: (v) => { const n = Number.parseFloat(v); return Number.isNaN(n) ? null : n },
+    write: (v) => (v == null ? '' : String(v)),
+  },
+})
+const carbsGoalOverride = useLocalStorage<number | null>('nutr-carbs-goal', null, {
+  serializer: {
+    read: (v) => { const n = Number.parseFloat(v); return Number.isNaN(n) ? null : n },
+    write: (v) => (v == null ? '' : String(v)),
+  },
+})
+const fatGoalOverride = useLocalStorage<number | null>('nutr-fat-goal', null, {
   serializer: {
     read: (v) => { const n = Number.parseFloat(v); return Number.isNaN(n) ? null : n },
     write: (v) => (v == null ? '' : String(v)),
@@ -63,6 +75,14 @@ export function useProfile() {
 
   const proteinGoal = computed(() => proteinGoalOverride.value ?? calculatedProteinGoal.value)
 
+  const calculatedFatGoal = computed(() => calcFatGoal(calorieGoal.value ?? tdee.value))
+  const fatGoal = computed(() => fatGoalOverride.value ?? calculatedFatGoal.value)
+
+  const calculatedCarbsGoal = computed(() =>
+    calcCarbsGoal(calorieGoal.value ?? tdee.value, proteinGoal.value, fatGoal.value),
+  )
+  const carbsGoal = computed(() => carbsGoalOverride.value ?? calculatedCarbsGoal.value)
+
   // Default water goal: 30ml per kg of bodyweight.
   const calculatedWaterGoal = computed(() => Math.round((parseFloat(profile.value?.weight ?? '') || 70) * 30))
   const waterGoal = computed(() => waterGoalOverride.value ?? calculatedWaterGoal.value)
@@ -71,5 +91,5 @@ export function useProfile() {
     profile.value = p
   }
 
-  return { profile, hasProfile, tdee, proteinGoal, proteinGoalOverride, fiberGoal, calorieGoal, calculatedProteinGoal, waterGoal, waterGoalOverride, calculatedWaterGoal, saveProfile }
+  return { profile, hasProfile, tdee, proteinGoal, proteinGoalOverride, fiberGoal, calorieGoal, calculatedProteinGoal, carbsGoal, carbsGoalOverride, calculatedCarbsGoal, fatGoal, fatGoalOverride, calculatedFatGoal, waterGoal, waterGoalOverride, calculatedWaterGoal, saveProfile }
 }

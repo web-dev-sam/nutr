@@ -30,6 +30,14 @@ export function useGroups() {
     const fiberPer100g = hasFiber
       ? entries.reduce((s, e) => s + (e.fiberPer100g ?? 0) * e.amountEaten, 0) / totalWeight
       : undefined
+    const hasCarbs = entries.some((e) => e.carbsPer100g != null)
+    const carbsPer100g = hasCarbs
+      ? entries.reduce((s, e) => s + (e.carbsPer100g ?? 0) * e.amountEaten, 0) / totalWeight
+      : undefined
+    const hasFat = entries.some((e) => e.fatPer100g != null)
+    const fatPer100g = hasFat
+      ? entries.reduce((s, e) => s + (e.fatPer100g ?? 0) * e.amountEaten, 0) / totalWeight
+      : undefined
 
     const group: FoodGroup = {
       id: Date.now().toString(),
@@ -37,6 +45,8 @@ export function useGroups() {
       proteinPer100g: Math.round(proteinPer100g * 10) / 10,
       kcalPer100g: kcalPer100g != null ? Math.round(kcalPer100g) : undefined,
       fiberPer100g: fiberPer100g != null ? Math.round(fiberPer100g * 10) / 10 : undefined,
+      carbsPer100g: carbsPer100g != null ? Math.round(carbsPer100g * 10) / 10 : undefined,
+      fatPer100g: fatPer100g != null ? Math.round(fatPer100g * 10) / 10 : undefined,
       totalWeight,
       createdAt: Date.now(),
     }

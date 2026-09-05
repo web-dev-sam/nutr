@@ -3,7 +3,7 @@
 
 **Ultra-minimalist nutrition tracking — mobile-first PWA**
 
-Log food, track protein, fiber & calories. Barcode scanner included. No account required.
+Log food, track protein, carbs, fat, fiber & calories. Barcode scanner included. No account required.
 
 [![Vue 3](https://img.shields.io/badge/Vue-3-42b883?logo=vue.js&logoColor=white)](https://vuejs.org)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
@@ -20,7 +20,7 @@ Log food, track protein, fiber & calories. Barcode scanner included. No account 
 - **Barcode scanner** — scans EAN/UPC/QR via native `BarcodeDetector` (ZXing fallback); results cached 30 days
 - **Container mode** — track start/end weights; consumed amount calculated automatically
 - **Groups / recipes** — bundle entries into a batch, log percentages consumed across 7-day lifespan
-- **Smart goals** — protein goal auto-calculated from weight, age, gender, activity, and fitness target (Mifflin-St Jeor)
+- **Smart goals** — protein goal auto-calculated from weight, age, gender, activity, and fitness target (Mifflin-St Jeor); carbs & fat goals derived from the calorie budget
 - **Day navigation** — swipe or tap to move between days
 - **Offline-first PWA** — installable, works without a network connection
 

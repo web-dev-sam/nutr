@@ -31,6 +31,8 @@ const selectable = computed(() => !isOpenContainer.value)
 const nutrients = computed(() => calcEntryNutrients(props.entry))
 const protein = () => roundGrams(nutrients.value.protein)
 const fiber = () => (nutrients.value.fiber != null ? roundGrams(nutrients.value.fiber) : null)
+const carbs = () => (nutrients.value.carbs != null ? roundGrams(nutrients.value.carbs) : null)
+const fat = () => (nutrients.value.fat != null ? roundGrams(nutrients.value.fat) : null)
 const kcal = () => (nutrients.value.kcal != null ? Math.round(nutrients.value.kcal) : null)
 </script>
 
@@ -79,6 +81,8 @@ const kcal = () => (nutrients.value.kcal != null ? Math.round(nutrients.value.kc
           </span>
           <span v-if="!isOpenContainer" class="text-xs text-gray-400">
             {{ protein() }}g PRO
+            <template v-if="carbs()"> · {{ carbs() }}g CARB</template>
+            <template v-if="fat()"> · {{ fat() }}g FAT</template>
             <template v-if="fiber()"> · {{ fiber() }}g FIB</template>
           </span>
         </div>

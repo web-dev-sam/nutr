@@ -10,7 +10,7 @@ type SyncOp =
   | { type: 'deleteEntry'; id: string }
   | { type: 'upsertGroup'; id: string; group: FoodGroup }
   | { type: 'deleteGroup'; id: string }
-  | { type: 'upsertSettings'; profile: UserProfile; proteinGoalOverride: number | null; fiberGoal: number; waterGoalOverride: number | null }
+  | { type: 'upsertSettings'; profile: UserProfile; proteinGoalOverride: number | null; fiberGoal: number; carbsGoalOverride: number | null; fatGoalOverride: number | null; waterGoalOverride: number | null }
 
 const foodStore = useLocalStorage<FoodStore>('nutr-foods', {})
 const groupStore = useLocalStorage<Record<string, FoodGroup>>('nutr-groups', {})
@@ -27,6 +27,18 @@ const proteinGoalOverride = useLocalStorage<number | null>('nutr-protein-goal', 
   },
 })
 const fiberGoal = useLocalStorage<number>('nutr-fiber-goal', 25)
+const carbsGoalOverride = useLocalStorage<number | null>('nutr-carbs-goal', null, {
+  serializer: {
+    read: (v) => { const n = Number.parseFloat(v); return Number.isNaN(n) ? null : n },
+    write: (v) => (v == null ? '' : String(v)),
+  },
+})
+const fatGoalOverride = useLocalStorage<number | null>('nutr-fat-goal', null, {
+  serializer: {
+    read: (v) => { const n = Number.parseFloat(v); return Number.isNaN(n) ? null : n },
+    write: (v) => (v == null ? '' : String(v)),
+  },
+})
 const waterGoalOverride = useLocalStorage<number | null>('nutr-water-goal', null, {
   serializer: {
     read: (v) => { const n = Number.parseFloat(v); return Number.isNaN(n) ? null : n },
@@ -57,6 +69,8 @@ export function useSupabaseSync() {
       protein_per100g: e.proteinPer100g,
       kcal_per100g: e.kcalPer100g ?? null,
       fiber_per100g: e.fiberPer100g ?? null,
+      carbs_per100g: e.carbsPer100g ?? null,
+      fat_per100g: e.fatPer100g ?? null,
       container_start: e.containerStart ?? null,
       container_end: e.containerEnd ?? null,
       start_auto_filled: e.startAutoFilled ?? null,
@@ -73,12 +87,14 @@ export function useSupabaseSync() {
       protein_per100g: g.proteinPer100g,
       kcal_per100g: g.kcalPer100g ?? null,
       fiber_per100g: g.fiberPer100g ?? null,
+      carbs_per100g: g.carbsPer100g ?? null,
+      fat_per100g: g.fatPer100g ?? null,
       total_weight: g.totalWeight,
       created_at_ms: g.createdAt,
     }
   }
 
-  function settingsRow(p: UserProfile, proteinOverride: number | null, fiber: number, waterOverride: number | null) {
+  function settingsRow(p: UserProfile, proteinOverride: number | null, fiber: number, carbsOverride: number | null, fatOverride: number | null, waterOverride: number | null) {
     return {
       id: 'default',
       weight: p.weight,
@@ -89,6 +105,8 @@ export function useSupabaseSync() {
       goal: p.goal,
       protein_goal_override: proteinOverride ?? null,
       fiber_goal: fiber,
+      carbs_goal_override: carbsOverride ?? null,
+      fat_goal_override: fatOverride ?? null,
       water_goal_override: waterOverride ?? null,
       updated_at: new Date().toISOString(),
     }
@@ -113,7 +131,7 @@ export function useSupabaseSync() {
         await client.from('food_groups').delete().eq('id', op.id).throwOnError()
         break
       case 'upsertSettings':
-        await client.from('user_settings').upsert(settingsRow(op.profile, op.proteinGoalOverride, op.fiberGoal, op.waterGoalOverride)).throwOnError()
+        await client.from('user_settings').upsert(settingsRow(op.profile, op.proteinGoalOverride, op.fiberGoal, op.carbsGoalOverride, op.fatGoalOverride, op.waterGoalOverride)).throwOnError()
         break
     }
   }
@@ -164,6 +182,8 @@ export function useSupabaseSync() {
             proteinPer100g: row.protein_per100g,
             kcalPer100g: row.kcal_per100g ?? undefined,
             fiberPer100g: row.fiber_per100g ?? undefined,
+            carbsPer100g: row.carbs_per100g ?? undefined,
+            fatPer100g: row.fat_per100g ?? undefined,
             date: dateStr,
             containerStart: row.container_start ?? undefined,
             containerEnd: row.container_end ?? undefined,
@@ -183,6 +203,8 @@ export function useSupabaseSync() {
             proteinPer100g: row.protein_per100g,
             kcalPer100g: row.kcal_per100g ?? undefined,
             fiberPer100g: row.fiber_per100g ?? undefined,
+            carbsPer100g: row.carbs_per100g ?? undefined,
+            fatPer100g: row.fat_per100g ?? undefined,
             totalWeight: row.total_weight,
             createdAt: row.created_at_ms,
           }
@@ -201,6 +223,8 @@ export function useSupabaseSync() {
         }
         proteinGoalOverride.value = s.protein_goal_override ?? null
         fiberGoal.value = s.fiber_goal ?? 25
+        carbsGoalOverride.value = s.carbs_goal_override ?? null
+        fatGoalOverride.value = s.fat_goal_override ?? null
         waterGoalOverride.value = s.water_goal_override ?? null
       }
 
@@ -267,7 +291,7 @@ export function useSupabaseSync() {
 
       if (profile.value) {
         await client.from('user_settings').upsert(
-          settingsRow(profile.value, proteinGoalOverride.value, fiberGoal.value, waterGoalOverride.value),
+          settingsRow(profile.value, proteinGoalOverride.value, fiberGoal.value, carbsGoalOverride.value, fatGoalOverride.value, waterGoalOverride.value),
         ).throwOnError()
       }
 
@@ -333,7 +357,7 @@ export function useSupabaseSync() {
     )
 
     watch(
-      [profile, proteinGoalOverride, fiberGoal, waterGoalOverride],
+      [profile, proteinGoalOverride, fiberGoal, carbsGoalOverride, fatGoalOverride, waterGoalOverride],
       () => {
         if (!isConfigured.value || isPulling || !profile.value) return
         dispatch({
@@ -341,6 +365,8 @@ export function useSupabaseSync() {
           profile: { ...profile.value },
           proteinGoalOverride: proteinGoalOverride.value,
           fiberGoal: fiberGoal.value,
+          carbsGoalOverride: carbsGoalOverride.value,
+          fatGoalOverride: fatGoalOverride.value,
           waterGoalOverride: waterGoalOverride.value,
         })
       },

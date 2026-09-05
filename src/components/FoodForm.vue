@@ -26,6 +26,8 @@ interface ContainerPrefill {
   proteinPer100g: number
   kcalPer100g?: number
   fiberPer100g?: number
+  carbsPer100g?: number
+  fatPer100g?: number
   startWeight: number
 }
 
@@ -42,6 +44,8 @@ const emit = defineEmits<{
       proteinPer100g: number
       kcalPer100g?: number
       fiberPer100g?: number
+      carbsPer100g?: number
+      fatPer100g?: number
       isContainerMode?: boolean
       startAutoFilled?: boolean
       containerEndStr?: string
@@ -50,14 +54,16 @@ const emit = defineEmits<{
   close: []
 }>()
 
-const { allEntries, hasOpenContainer, getLastClosedContainer, totalProtein, totalKcal, totalFiber } = useFoodEntries()
-const { tdee, proteinGoal, fiberGoal } = useProfile()
+const { allEntries, hasOpenContainer, getLastClosedContainer, totalProtein, totalKcal, totalFiber, totalCarbs, totalFat } = useFoodEntries()
+const { tdee, proteinGoal, fiberGoal, carbsGoal, fatGoal } = useProfile()
 
 const name = ref('')
 const amountStr = ref('100')
 const proteinPer100g = ref('')
 const kcalPer100g = ref('')
 const fiberPer100g = ref('')
+const carbsPer100g = ref('')
+const fatPer100g = ref('')
 const amountInput = ref<{ focus: () => void } | null>(null)
 const showScanner = ref(false)
 const suggestionsOpen = ref(false)
@@ -85,6 +91,8 @@ watch(
       proteinPer100g.value = e.proteinPer100g != null ? String(e.proteinPer100g) : ''
       kcalPer100g.value = e.kcalPer100g != null ? String(e.kcalPer100g) : ''
       fiberPer100g.value = e.fiberPer100g != null ? String(e.fiberPer100g) : ''
+      carbsPer100g.value = e.carbsPer100g != null ? String(e.carbsPer100g) : ''
+      fatPer100g.value = e.fatPer100g != null ? String(e.fatPer100g) : ''
       containerMode.value = e.containerStart != null
       startAutoFilled.value = false
       // For closing: clear amount so user types end weight; for normal edit: pre-fill amount
@@ -100,6 +108,8 @@ watch(
       proteinPer100g.value = ''
       kcalPer100g.value = ''
       fiberPer100g.value = ''
+      carbsPer100g.value = ''
+      fatPer100g.value = ''
       containerMode.value = false
       startAutoFilled.value = false
       lastAmountAutoFilled.value = false
@@ -118,6 +128,8 @@ watch(
     proteinPer100g.value = String(p.proteinPer100g)
     kcalPer100g.value = p.kcalPer100g != null ? String(p.kcalPer100g) : ''
     fiberPer100g.value = p.fiberPer100g != null ? String(p.fiberPer100g) : ''
+    carbsPer100g.value = p.carbsPer100g != null ? String(p.carbsPer100g) : ''
+    fatPer100g.value = p.fatPer100g != null ? String(p.fatPer100g) : ''
     amountStr.value = String(p.startWeight)
     containerMode.value = true
     startAutoFilled.value = true
@@ -171,12 +183,18 @@ const goalHints = computed(() => {
   const protein = parseFloat(proteinPer100g.value)
   const kcal = parseFloat(kcalPer100g.value)
   const fiber = parseFloat(fiberPer100g.value)
+  const carbs = parseFloat(carbsPer100g.value)
+  const fat = parseFloat(fatPer100g.value)
   if (protein > 0 && proteinGoal.value - totalProtein.value > 0)
     hints.push({ label: 'PRO', grams: Math.round(((proteinGoal.value - totalProtein.value) / protein) * 100) })
   if (kcal > 0 && tdee.value - totalKcal.value > 0)
     hints.push({ label: 'KCAL', grams: Math.round(((tdee.value - totalKcal.value) / kcal) * 100) })
   if (fiber > 0 && fiberGoal.value - totalFiber.value > 0)
     hints.push({ label: 'FIB', grams: Math.round(((fiberGoal.value - totalFiber.value) / fiber) * 100) })
+  if (carbs > 0 && carbsGoal.value - totalCarbs.value > 0)
+    hints.push({ label: 'CARB', grams: Math.round(((carbsGoal.value - totalCarbs.value) / carbs) * 100) })
+  if (fat > 0 && fatGoal.value - totalFat.value > 0)
+    hints.push({ label: 'FAT', grams: Math.round(((fatGoal.value - totalFat.value) / fat) * 100) })
   return hints
 })
 
@@ -197,7 +215,7 @@ const suggestions = computed(() => {
   const q = name.value.trim().toLowerCase()
   if (q.length < 2) return []
 
-  type Sug = { name: string; prot: number; kcal: number; fiber: number; date?: string }
+  type Sug = { name: string; prot: number; kcal: number; fiber: number; carb: number; fat: number; date?: string }
 
   const rankOf = (n: string) => {
     const nl = n.toLowerCase()
@@ -221,6 +239,8 @@ const suggestions = computed(() => {
       prot: e.proteinPer100g,
       kcal: e.kcalPer100g ?? 0,
       fiber: e.fiberPer100g ?? 0,
+      carb: e.carbsPer100g ?? 0,
+      fat: e.fatPer100g ?? 0,
       date: e.date,
     }))
     .sort((a, b) => rankOf(a.name) - rankOf(b.name) || (b.date ?? '').localeCompare(a.date ?? ''))
@@ -229,17 +249,19 @@ const suggestions = computed(() => {
 
   const db: Sug[] = Object.entries(FOODS)
     .filter(([n]) => n.toLowerCase().includes(q) && !pastKeys.has(n.toLowerCase()))
-    .map(([n, v]) => ({ name: n, prot: v.prot, kcal: v.kcal, fiber: v.fiber }))
+    .map(([n, v]) => ({ name: n, prot: v.prot, kcal: v.kcal, fiber: v.fiber, carb: v.carb, fat: v.fat }))
     .sort((a, b) => rankOf(a.name) - rankOf(b.name))
 
   return [...past, ...db].slice(0, 8)
 })
 
-function applySuggestion(s: { name: string; prot: number; kcal: number; fiber: number }) {
+function applySuggestion(s: { name: string; prot: number; kcal: number; fiber: number; carb: number; fat: number }) {
   name.value = s.name
   proteinPer100g.value = String(s.prot)
   kcalPer100g.value = String(s.kcal)
   fiberPer100g.value = String(s.fiber)
+  carbsPer100g.value = String(s.carb)
+  fatPer100g.value = String(s.fat)
   suggestionsOpen.value = false
   nextTick(() => amountInput.value?.focus())
 }
@@ -266,6 +288,8 @@ function applyNutrition(data: NutritionData) {
   proteinPer100g.value = String(data.proteinPer100g)
   if (data.kcalPer100g != null) kcalPer100g.value = String(data.kcalPer100g)
   if (data.fiberPer100g != null) fiberPer100g.value = String(data.fiberPer100g)
+  if (data.carbsPer100g != null) carbsPer100g.value = String(data.carbsPer100g)
+  if (data.fatPer100g != null) fatPer100g.value = String(data.fatPer100g)
   nextTick(() => amountInput.value?.focus())
 }
 
@@ -292,6 +316,8 @@ function submit() {
       proteinPer100g: protein,
       kcalPer100g: parseFloat(kcalPer100g.value) || undefined,
       fiberPer100g: parseFloat(fiberPer100g.value) || undefined,
+      carbsPer100g: parseFloat(carbsPer100g.value) || undefined,
+      fatPer100g: parseFloat(fatPer100g.value) || undefined,
       containerEndStr: amountStr.value,
     })
     return
@@ -311,6 +337,8 @@ function submit() {
       proteinPer100g: protein,
       kcalPer100g: parseFloat(kcalPer100g.value) || undefined,
       fiberPer100g: parseFloat(fiberPer100g.value) || undefined,
+      carbsPer100g: parseFloat(carbsPer100g.value) || undefined,
+      fatPer100g: parseFloat(fatPer100g.value) || undefined,
       isContainerMode: true,
       startAutoFilled: startAutoFilled.value,
     })
@@ -325,6 +353,8 @@ function submit() {
     proteinPer100g: protein,
     kcalPer100g: parseFloat(kcalPer100g.value) || undefined,
     fiberPer100g: parseFloat(fiberPer100g.value) || undefined,
+    carbsPer100g: parseFloat(carbsPer100g.value) || undefined,
+    fatPer100g: parseFloat(fatPer100g.value) || undefined,
   })
 }
 </script>
@@ -368,7 +398,7 @@ function submit() {
             >
               <div class="text-sm font-medium truncate">{{ s.name }}</div>
               <div class="text-[10px] text-gray-400 mt-0.5">
-                {{ s.prot }}g PRO · {{ s.kcal }} kcal · {{ s.fiber }}g FIB
+                {{ s.prot }}g PRO · {{ s.kcal }} kcal · {{ s.carb }}g CARB · {{ s.fat }}g FAT · {{ s.fiber }}g FIB
               </div>
             </button>
           </div>
@@ -416,6 +446,8 @@ function submit() {
             <NutrInput v-model="kcalPer100g" label="Cals (g) / 100g" :readonly="isReadonlyFields" />
             <NutrInput v-model="proteinPer100g" label="Pro (g) / 100g" :readonly="isReadonlyFields" />
             <NutrInput v-model="fiberPer100g" label="Fib (g) / 100g" :readonly="isReadonlyFields" />
+            <NutrInput v-model="carbsPer100g" label="Carb (g) / 100g" :readonly="isReadonlyFields" />
+            <NutrInput v-model="fatPer100g" label="Fat (g) / 100g" :readonly="isReadonlyFields" />
           </div>
         </div>
 

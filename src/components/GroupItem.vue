@@ -26,6 +26,8 @@ const r = (n: number) => Math.round(n)
         <div class="text-xs text-gray-400 mt-0.5">
           {{ r(group.totalWeight) }}g batch · {{ group.proteinPer100g }}g/100g PRO
           <template v-if="group.kcalPer100g"> · {{ group.kcalPer100g }} kcal/100g</template>
+          <template v-if="group.carbsPer100g"> · {{ group.carbsPer100g }}g/100g CARB</template>
+          <template v-if="group.fatPer100g"> · {{ group.fatPer100g }}g/100g FAT</template>
         </div>
         <div v-if="isActive" class="text-xs text-gray-400 mt-0.5">
           {{ r(consumedPct * 100) }}% consumed · {{ r((1 - consumedPct) * 100) }}% remaining

@@ -19,7 +19,7 @@ export default defineConfig({
     }),
     tailwindcss(),
     FontaineTransform.vite({
-      fallbacks: {} // Enable automatic category-based fallbacks
+      fallbacks: {}, // Enable automatic category-based fallbacks
     }),
     Icons({
       // experimental
@@ -39,3 +39,11 @@ export default defineConfig({
     },
   },
 })
+
+// DO NOT TOUCH THE CODE BELOW
+
+// CODE
+
+// EAT
+// Light Liquid Fluids (coco water, hafermilch, .....)
+// Energy Balls

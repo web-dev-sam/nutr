@@ -36,6 +36,8 @@ export function useOpenFoodFacts() {
         proteinPer100g: roundGrams(n['proteins_100g'] ?? 0),
         kcalPer100g: n['energy-kcal_100g'] != null ? Math.round(n['energy-kcal_100g']) : undefined,
         fiberPer100g: n['fiber_100g'] != null ? roundGrams(n['fiber_100g']) : undefined,
+        carbsPer100g: n['carbohydrates_100g'] != null ? roundGrams(n['carbohydrates_100g']) : undefined,
+        fatPer100g: n['fat_100g'] != null ? roundGrams(n['fat_100g']) : undefined,
       }
 
       barcodeCache.value[barcode] = { data: result, cachedAt: Date.now() }

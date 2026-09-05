@@ -16,6 +16,10 @@ const {
   fiberGoal,
   calorieGoal,
   calculatedProteinGoal,
+  carbsGoalOverride,
+  calculatedCarbsGoal,
+  fatGoalOverride,
+  calculatedFatGoal,
   waterGoalOverride,
   calculatedWaterGoal,
   tdee,
@@ -55,6 +59,16 @@ function setProteinGoal(e: Event) {
 function setFiberGoal(e: Event) {
   const val = parseInt((e.target as HTMLInputElement).value)
   if (!isNaN(val) && val > 0) fiberGoal.value = val
+}
+
+function setCarbsGoal(e: Event) {
+  const val = parseInt((e.target as HTMLInputElement).value)
+  carbsGoalOverride.value = !isNaN(val) && val > 0 ? val : null
+}
+
+function setFatGoal(e: Event) {
+  const val = parseInt((e.target as HTMLInputElement).value)
+  fatGoalOverride.value = !isNaN(val) && val > 0 ? val : null
 }
 
 function setWaterGoal(e: Event) {
@@ -168,6 +182,42 @@ const syncLabel = computed(() => {
             :value="proteinGoal"
             @change="setProteinGoal"
             class="w-16 text-right border-b-2 border-black text-xl font-bold outline-none bg-transparent pb-0.5"
+          />
+          <span class="text-sm text-gray-400">g</span>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between mb-5">
+        <div>
+          <div class="text-sm font-semibold">Carbs</div>
+          <div class="text-[10px] text-gray-400">Calculated: {{ calculatedCarbsGoal }}g (remaining calories)</div>
+        </div>
+        <div class="flex items-baseline gap-1">
+          <input
+            type="number"
+            inputmode="numeric"
+            :value="carbsGoalOverride ?? ''"
+            :placeholder="String(calculatedCarbsGoal)"
+            @input="setCarbsGoal"
+            class="w-16 text-right border-b-2 border-black text-xl font-bold outline-none bg-transparent pb-0.5 placeholder:text-gray-300 placeholder:font-normal"
+          />
+          <span class="text-sm text-gray-400">g</span>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between mb-5">
+        <div>
+          <div class="text-sm font-semibold">Fat</div>
+          <div class="text-[10px] text-gray-400">Calculated: {{ calculatedFatGoal }}g (30% of calories)</div>
+        </div>
+        <div class="flex items-baseline gap-1">
+          <input
+            type="number"
+            inputmode="numeric"
+            :value="fatGoalOverride ?? ''"
+            :placeholder="String(calculatedFatGoal)"
+            @input="setFatGoal"
+            class="w-16 text-right border-b-2 border-black text-xl font-bold outline-none bg-transparent pb-0.5 placeholder:text-gray-300 placeholder:font-normal"
           />
           <span class="text-sm text-gray-400">g</span>
         </div>

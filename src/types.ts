@@ -4,6 +4,8 @@ export type FoodEntry = {
   proteinPer100g: number
   kcalPer100g?: number
   fiberPer100g?: number
+  carbsPer100g?: number
+  fatPer100g?: number
   date: string
   // Container mode (REQ-41–48):
   containerStart?: number
@@ -32,6 +34,8 @@ export type NutritionData = {
   proteinPer100g: number
   kcalPer100g?: number
   fiberPer100g?: number
+  carbsPer100g?: number
+  fatPer100g?: number
 }
 
 export type ExerciseEntry = {
@@ -45,6 +49,8 @@ export type FoodGroup = {
   proteinPer100g: number
   kcalPer100g?: number
   fiberPer100g?: number
+  carbsPer100g?: number
+  fatPer100g?: number
   totalWeight: number
   createdAt: number
 }

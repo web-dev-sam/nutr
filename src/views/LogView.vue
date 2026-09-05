@@ -28,6 +28,8 @@ const {
   totalProtein,
   totalKcal,
   totalFiber,
+  totalCarbs,
+  totalFat,
   totalWater,
   recentWaters,
   saveWater,
@@ -77,6 +79,8 @@ const containerPrefill = ref<{
   proteinPer100g: number
   kcalPer100g?: number
   fiberPer100g?: number
+  carbsPer100g?: number
+  fatPer100g?: number
   startWeight: number
 } | null>(null)
 
@@ -150,6 +154,8 @@ function openAddNext(id: string) {
     proteinPer100g: entry.proteinPer100g,
     kcalPer100g: entry.kcalPer100g,
     fiberPer100g: entry.fiberPer100g,
+    carbsPer100g: entry.carbsPer100g,
+    fatPer100g: entry.fatPer100g,
     startWeight: getContainerRemainingWeight(entry.name) ?? entry.containerEnd,
   }
   showForm.value = true
@@ -161,6 +167,8 @@ function onSave(data: {
   proteinPer100g: number
   kcalPer100g?: number
   fiberPer100g?: number
+  carbsPer100g?: number
+  fatPer100g?: number
   isContainerMode?: boolean
   startAutoFilled?: boolean
   containerEndStr?: string
@@ -177,26 +185,20 @@ function onClose() {
 
 const r = (n: number) => Math.round(n)
 
-const summaryProtein = computed(() => {
-  if (!selectionMode.value || selectedIds.value.length === 0) return totalProtein.value
-  return todaysEntries.value
-    .filter(([id]) => selectedIds.value.includes(id))
-    .reduce((s, [, e]) => s + calcEntryNutrients(e).protein, 0)
-})
-const summaryKcal = computed(() => {
-  const food = selectionMode.value && selectedIds.value.length > 0
-    ? todaysEntries.value
-        .filter(([id]) => selectedIds.value.includes(id))
-        .reduce((s, [, e]) => s + (calcEntryNutrients(e).kcal ?? 0), 0)
-    : totalKcal.value
-  return food - totalKcalBurned.value
-})
-const summaryFiber = computed(() => {
-  if (!selectionMode.value || selectedIds.value.length === 0) return totalFiber.value
-  return todaysEntries.value
-    .filter(([id]) => selectedIds.value.includes(id))
-    .reduce((s, [, e]) => s + (calcEntryNutrients(e).fiber ?? 0), 0)
-})
+// In selection mode with a selection, summarize the selected entries; otherwise the whole day.
+const summaryEntries = computed(() =>
+  selectionMode.value && selectedIds.value.length > 0
+    ? todaysEntries.value.filter(([id]) => selectedIds.value.includes(id)).map(([, e]) => e)
+    : null,
+)
+const sumNutrient = (key: 'protein' | 'kcal' | 'fiber' | 'carbs' | 'fat') =>
+  summaryEntries.value?.reduce((s, e) => s + (calcEntryNutrients(e)[key] ?? 0), 0)
+
+const summaryProtein = computed(() => sumNutrient('protein') ?? totalProtein.value)
+const summaryKcal = computed(() => (sumNutrient('kcal') ?? totalKcal.value) - totalKcalBurned.value)
+const summaryFiber = computed(() => sumNutrient('fiber') ?? totalFiber.value)
+const summaryCarbs = computed(() => sumNutrient('carbs') ?? totalCarbs.value)
+const summaryFat = computed(() => sumNutrient('fat') ?? totalFat.value)
 </script>
 
 <template>
@@ -216,21 +218,29 @@ const summaryFiber = computed(() => {
       <!-- Summary -->
       <div class="px-5 py-3">
         <div class="text-[10px] font-semibold uppercase tracking-widest text-gray-400 mb-2">Summary</div>
-        <div class="flex items-baseline gap-5">
+        <div class="flex items-baseline gap-x-4 gap-y-1 flex-wrap">
           <div class="flex items-baseline gap-1">
             <span class="text-3xl font-black">{{ r(summaryKcal) }}</span>
             <span class="text-[10px] font-semibold uppercase tracking-widest text-gray-400">kcal</span>
           </div>
           <div class="flex items-baseline gap-1">
-            <span class="text-2xl font-black">{{ r(summaryProtein) }}g</span>
+            <span class="text-xl font-black">{{ r(summaryProtein) }}g</span>
             <span class="text-[10px] font-semibold uppercase tracking-widest text-gray-400">pro</span>
           </div>
           <div class="flex items-baseline gap-1">
-            <span class="text-2xl font-black">{{ r(summaryFiber) }}g</span>
+            <span class="text-xl font-black">{{ r(summaryCarbs) }}g</span>
+            <span class="text-[10px] font-semibold uppercase tracking-widest text-gray-400">carb</span>
+          </div>
+          <div class="flex items-baseline gap-1">
+            <span class="text-xl font-black">{{ r(summaryFat) }}g</span>
+            <span class="text-[10px] font-semibold uppercase tracking-widest text-gray-400">fat</span>
+          </div>
+          <div class="flex items-baseline gap-1">
+            <span class="text-xl font-black">{{ r(summaryFiber) }}g</span>
             <span class="text-[10px] font-semibold uppercase tracking-widest text-gray-400">fib</span>
           </div>
           <div class="flex items-baseline gap-1">
-            <span class="text-2xl font-black">{{ r(totalWater) }}</span>
+            <span class="text-xl font-black">{{ r(totalWater) }}</span>
             <span class="text-[10px] font-semibold uppercase tracking-widest text-gray-400">ml</span>
           </div>
         </div>

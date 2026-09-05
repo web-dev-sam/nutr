@@ -66,6 +66,8 @@ export function useFoodEntries() {
       proteinPer100g: 0,
       kcalPer100g: 0,
       fiberPer100g: 0,
+      carbsPer100g: 0,
+      fatPer100g: 0,
       date,
       isWater: true,
     }
@@ -81,6 +83,12 @@ export function useFoodEntries() {
   const totalFiber = computed(() =>
     todaysEntries.value.reduce((s, [, e]) => s + (calcEntryNutrients(e).fiber ?? 0), 0),
   )
+  const totalCarbs = computed(() =>
+    todaysEntries.value.reduce((s, [, e]) => s + (calcEntryNutrients(e).carbs ?? 0), 0),
+  )
+  const totalFat = computed(() =>
+    todaysEntries.value.reduce((s, [, e]) => s + (calcEntryNutrients(e).fat ?? 0), 0),
+  )
 
   const editingEntry = computed(() => {
     if (!editingId.value) return null
@@ -95,6 +103,8 @@ export function useFoodEntries() {
     proteinPer100g: number
     kcalPer100g?: number
     fiberPer100g?: number
+    carbsPer100g?: number
+    fatPer100g?: number
     isContainerMode?: boolean
     startAutoFilled?: boolean
     containerEndStr?: string
@@ -119,6 +129,8 @@ export function useFoodEntries() {
         proteinPer100g: data.proteinPer100g,
         kcalPer100g: data.kcalPer100g,
         fiberPer100g: data.fiberPer100g,
+        carbsPer100g: data.carbsPer100g,
+        fatPer100g: data.fatPer100g,
       }
       return true
     }
@@ -134,6 +146,8 @@ export function useFoodEntries() {
         proteinPer100g: data.proteinPer100g,
         kcalPer100g: data.kcalPer100g,
         fiberPer100g: data.fiberPer100g,
+        carbsPer100g: data.carbsPer100g,
+        fatPer100g: data.fatPer100g,
         date,
         containerStart: startW,
         startAutoFilled: data.startAutoFilled,
@@ -151,6 +165,8 @@ export function useFoodEntries() {
       proteinPer100g: data.proteinPer100g,
       kcalPer100g: data.kcalPer100g,
       fiberPer100g: data.fiberPer100g,
+      carbsPer100g: data.carbsPer100g,
+      fatPer100g: data.fatPer100g,
       date,
     }
     return true
@@ -227,6 +243,8 @@ export function useFoodEntries() {
       proteinPer100g: group.proteinPer100g,
       kcalPer100g: group.kcalPer100g,
       fiberPer100g: group.fiberPer100g,
+      carbsPer100g: group.carbsPer100g,
+      fatPer100g: group.fatPer100g,
       date,
       groupId: group.id,
       percentage: pct,
@@ -242,9 +260,11 @@ export function useFoodEntries() {
           protein: acc.protein + n.protein,
           kcal: acc.kcal + (n.kcal ?? 0),
           fiber: acc.fiber + (n.fiber ?? 0),
+          carbs: acc.carbs + (n.carbs ?? 0),
+          fat: acc.fat + (n.fat ?? 0),
         }
       },
-      { protein: 0, kcal: 0, fiber: 0 },
+      { protein: 0, kcal: 0, fiber: 0, carbs: 0, fat: 0 },
     )
   }
 
@@ -254,6 +274,8 @@ export function useFoodEntries() {
     totalProtein,
     totalKcal,
     totalFiber,
+    totalCarbs,
+    totalFat,
     totalWater,
     getDayWater,
     recentWaters,
