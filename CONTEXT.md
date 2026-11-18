@@ -32,10 +32,7 @@ A named recipe/batch of Log Entries. The Group itself **does not contribute to a
 - `x > 1` → direct percentage (50 = 50%, 100 = 100%)
 - `x ≤ 0` → blocked
 - While typing, the interpreted percentage is shown subtly inline (e.g. typing `0.8` shows `80%`)
-- While entering a portion, the remaining unconsumed percentage is shown (e.g. "32% remaining")
 - Exceeding 100% total is allowed but triggers a warning — not a hard block
-
-**Group membership constraint:** only closed Log Entries can be added to a Group. Open container entries (missing `endWeight`) cannot be grouped — the amount is undefined so weighted-average math is impossible.
 
 **Group expiry:** Groups expire after 7 days. Full consumption (cumulative 100%) does not auto-expire the Group — the 7-day lifespan is the only expiry mechanism.
 
@@ -44,10 +41,4 @@ A named recipe/batch of Log Entries. The Group itself **does not contribute to a
 ## Log Entry
 A dated record of a specific amount of a food eaten on a specific day. References a Food Definition for nutritional values. The amount (in grams) determines the actual nutrients contributed to that day's totals.
 
-Has a **type**:
-- `basic` — amount entered directly by the user
-- `container` — amount derived from `startWeight − endWeight`; entry is **open** while `endWeight` is null, **closed** once both weights are set
-
-**Container auto-fill rule:** when creating a new container Log Entry, the app looks up the most recent *closed* container entry with the same Food Definition name. If that entry is within 7 days, its `endWeight` is pre-filled as the new `startWeight`. Beyond 7 days, no auto-fill.
-
-**Open container constraint:** only one open container entry per Food Definition name is allowed at a time. Attempting to open a second one shows a warning and blocks creation until the existing open entry is closed.
+**Meal:** every Log Entry belongs to one of `breakfast`, `lunch`, `dinner`, `snack`, chosen in the add/edit form with a single tap. The form preselects by time of day (breakfast 04:00–10:59, lunch 11:00–16:59, dinner otherwise; snack is never preselected). Entries without a stored meal (older entries, portions) fall back to that time rule using their creation time. The log shows one section per meal in that fixed order.

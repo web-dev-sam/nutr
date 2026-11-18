@@ -80,7 +80,7 @@
 
 ## 6. Groups (Batch / Recipe)
 
-**REQ-27** User can select 2 or more closed Log Entries and create a Group from them. Open container entries cannot be added to a Group.
+**REQ-27** User can select 2 or more Log Entries and create a Group from them.
 
 **REQ-28** A Group has a name and stores a weighted-average of nutritional values per 100g across its member entries, plus the total batch weight (sum of member amounts). The Group itself does not contribute to any day's totals.
 
@@ -91,7 +91,6 @@
 - `x > 1` → direct percentage (50 = 50%, 100 = 100%)
 - `x ≤ 0` → blocked
 - The interpreted percentage is visible while entering
-- The remaining unconsumed percentage is shown while entering
 - Exceeding 100% cumulative triggers a warning but is not blocked
 
 **REQ-31a** Portion Log Entries are independent once created — editing or deleting the source Group does not affect them.
@@ -129,23 +128,13 @@
 
 ---
 
-## 9. Container Weight Tracking
+## 9. Meal Categories
 
-**REQ-41** User can log a food item in "container mode" by entering a start weight (g) and, later, an end weight (g).
+**REQ-41** Every food entry belongs to one meal: Breakfast, Lunch, Dinner or Snack. The add/edit food form shows the four as buttons; one tap selects a meal.
 
-**REQ-42** The consumed amount is calculated as `start weight − end weight`.
+**REQ-42** The meal is preselected by the current time: Breakfast 04:00–10:59, Lunch 11:00–16:59, Dinner otherwise. Snack is never preselected. When editing, the entry's stored meal is preselected.
 
-**REQ-43** While only a start weight has been entered (no end weight yet), the item contributes 0 kcal, 0 protein, 0 fiber to the day's totals. It is shown in the food list with a pending indicator and tracked as "open".
-
-**REQ-44** Once the end weight is entered, the item is "closed" and the consumed amount is calculated and added to the day's totals.
-
-**REQ-45** Both start and end weight are stored so the calculation can be audited or corrected later.
-
-**REQ-46** When creating a new container entry for a food, if a closed container entry for the same food exists within the last 7 days, the start weight is auto-filled with that entry's end weight.
-
-**REQ-47** Auto-filled start weight is clearly indicated so the user knows it was pre-populated.
-
-**REQ-48** Only one open container entry per food is allowed at a time. Attempting to open a second shows a warning and is blocked until the existing one is closed.
+**REQ-43** The day's log is shown in sections in the fixed order Breakfast, Lunch, Dinner, Snack; within a section entries keep the order they were added. Entries without a stored meal use the time rule from REQ-42 applied to their creation time.
 
 ---
 

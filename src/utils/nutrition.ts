@@ -1,10 +1,6 @@
 import type { FoodEntry } from '@/types'
 
 export function calcEntryNutrients(entry: FoodEntry) {
-  // Open container contributes 0 until closed (REQ-43)
-  if (entry.containerStart != null && entry.containerEnd == null) {
-    return { protein: 0, kcal: null, fiber: null, carbs: null, fat: null }
-  }
   return {
     protein: (entry.proteinPer100g * entry.amountEaten) / 100,
     kcal: entry.kcalPer100g != null ? (entry.kcalPer100g * entry.amountEaten) / 100 : null,

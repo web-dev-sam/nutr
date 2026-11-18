@@ -14,7 +14,8 @@ const emit = defineEmits<{ logged: []; close: [] }>()
 const { logPortion } = useFoodEntries()
 const { currentDateString } = useDateNavigation()
 
-const input = ref('')
+// Default to the whole batch (1 = 100%): the common case is a single tap on Log.
+const input = ref('1')
 
 // REQ-30: 0 < x ≤ 1 → decimal, x > 1 → direct percentage
 const pct = computed<number | null>(() => {
@@ -24,7 +25,6 @@ const pct = computed<number | null>(() => {
 })
 
 const displayPct = computed(() => (pct.value != null ? Math.round(pct.value * 100) : null))
-const remaining = computed(() => Math.max(0, 1 - props.consumedPct))
 const overLimit = computed(() => pct.value != null && props.consumedPct + pct.value > 1)
 
 function submit() {
@@ -54,11 +54,6 @@ function submit() {
           <span class="text-[10px] text-gray-400">0.5 = 50% · 50 = 50%</span>
           <span v-if="displayPct != null" class="text-sm font-bold">{{ displayPct }}%</span>
         </div>
-      </div>
-
-      <div class="text-xs text-gray-500 space-y-1">
-        <div>Already consumed: {{ Math.round(consumedPct * 100) }}%</div>
-        <div>Remaining: {{ Math.round(remaining * 100) }}%</div>
       </div>
 
       <!-- REQ-30: warning if over 100%, not blocked -->

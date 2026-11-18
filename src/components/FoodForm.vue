@@ -5,14 +5,14 @@ import { useFoodEntries } from '@/composables/useFoodEntries'
 import { useProfile } from '@/composables/useProfile'
 import { calcMathExpr } from '@/utils/math'
 import { FOODS } from '@/utils/fooditems'
-import type { FoodEntry, NutritionData } from '@/types'
+import { MEALS, mealForEntry, mealForTime } from '@/utils/meal'
+import type { FoodEntry, FoodEntryDraft, Meal, NutritionData } from '@/types'
 import BarcodeScanner from './BarcodeScanner.vue'
 import ModalSheet from './ui/ModalSheet.vue'
 import AppButton from './ui/AppButton.vue'
 import FormLabel from './ui/FormLabel.vue'
 import FormInput from './ui/FormInput.vue'
 import NutrInput from './ui/NutrInput.vue'
-import Toggle from './ui/Toggle.vue'
 import ErrorBanner from './ui/ErrorBanner.vue'
 import IconButton from './ui/IconButton.vue'
 import IcnScan from '~icons/lucide/scan-barcode'
@@ -21,40 +21,16 @@ interface EditingEntry extends Partial<FoodEntry> {
   id: string
 }
 
-interface ContainerPrefill {
-  name: string
-  proteinPer100g: number
-  kcalPer100g?: number
-  fiberPer100g?: number
-  carbsPer100g?: number
-  fatPer100g?: number
-  startWeight: number
-}
-
 const props = defineProps<{
   editingEntry?: EditingEntry | null
-  newContainerFrom?: ContainerPrefill | null
+  initialBarcode?: string | null
 }>()
 const emit = defineEmits<{
-  save: [
-    data: {
-      id?: string
-      name: string
-      amountStr: string
-      proteinPer100g: number
-      kcalPer100g?: number
-      fiberPer100g?: number
-      carbsPer100g?: number
-      fatPer100g?: number
-      isContainerMode?: boolean
-      startAutoFilled?: boolean
-      containerEndStr?: string
-    },
-  ]
+  save: [data: FoodEntryDraft]
   close: []
 }>()
 
-const { allEntries, hasOpenContainer, getLastClosedContainer, totalProtein, totalKcal, totalFiber, totalCarbs, totalFat } = useFoodEntries()
+const { allEntries, totalProtein, totalKcal, totalFiber, totalCarbs, totalFat } = useFoodEntries()
 const { tdee, proteinGoal, fiberGoal, carbsGoal, fatGoal } = useProfile()
 
 const name = ref('')
@@ -67,25 +43,14 @@ const fatPer100g = ref('')
 const amountInput = ref<{ focus: () => void } | null>(null)
 const showScanner = ref(false)
 const suggestionsOpen = ref(false)
-const containerMode = ref(false)
-const startAutoFilled = ref(false)
+const meal = ref<Meal>(mealForTime(new Date()))
 const lastAmountAutoFilled = ref(false)
 const scanError = ref<string | null>(null)
-const containerError = ref<string | null>(null)
-
-// True when editing an open container — the amount field becomes the end weight
-const isClosingContainer = computed(
-  () => !!props.editingEntry?.containerStart && props.editingEntry?.containerEnd == null,
-)
-
-// Lock name + nutrition when closing a container OR continuing from a previous one
-const isReadonlyFields = computed(() => isClosingContainer.value || !!props.newContainerFrom)
 
 watch(
   () => props.editingEntry,
   (e) => {
     scanError.value = null
-    containerError.value = null
     if (e) {
       name.value = e.name ?? ''
       proteinPer100g.value = e.proteinPer100g != null ? String(e.proteinPer100g) : ''
@@ -93,15 +58,8 @@ watch(
       fiberPer100g.value = e.fiberPer100g != null ? String(e.fiberPer100g) : ''
       carbsPer100g.value = e.carbsPer100g != null ? String(e.carbsPer100g) : ''
       fatPer100g.value = e.fatPer100g != null ? String(e.fatPer100g) : ''
-      containerMode.value = e.containerStart != null
-      startAutoFilled.value = false
-      // For closing: clear amount so user types end weight; for normal edit: pre-fill amount
-      amountStr.value =
-        e.containerStart != null && e.containerEnd == null
-          ? ''
-          : e.amountEaten != null
-            ? String(e.amountEaten)
-            : '100'
+      meal.value = mealForEntry(e.id, e.meal)
+      amountStr.value = e.amountEaten != null ? String(e.amountEaten) : '100'
     } else {
       name.value = ''
       amountStr.value = '100'
@@ -110,52 +68,19 @@ watch(
       fiberPer100g.value = ''
       carbsPer100g.value = ''
       fatPer100g.value = ''
-      containerMode.value = false
-      startAutoFilled.value = false
+      meal.value = mealForTime(new Date())
       lastAmountAutoFilled.value = false
     }
   },
   { immediate: true },
 )
 
-watch(
-  () => props.newContainerFrom,
-  (p) => {
-    if (!p) return
-    scanError.value = null
-    containerError.value = null
-    name.value = p.name
-    proteinPer100g.value = String(p.proteinPer100g)
-    kcalPer100g.value = p.kcalPer100g != null ? String(p.kcalPer100g) : ''
-    fiberPer100g.value = p.fiberPer100g != null ? String(p.fiberPer100g) : ''
-    carbsPer100g.value = p.carbsPer100g != null ? String(p.carbsPer100g) : ''
-    fatPer100g.value = p.fatPer100g != null ? String(p.fatPer100g) : ''
-    amountStr.value = String(p.startWeight)
-    containerMode.value = true
-    startAutoFilled.value = true
-  },
-  { immediate: true },
-)
-
-// REQ-46: auto-fill start weight from last closed container when name matches
-watch([name, containerMode], ([n, cm]) => {
-  if (cm) {
-    if (isClosingContainer.value || props.editingEntry?.containerStart != null) return
-    const last = getLastClosedContainer(n.trim())
-    if (last?.containerEnd != null) {
-      amountStr.value = String(last.containerEnd)
-      startAutoFilled.value = true
-    } else if (startAutoFilled.value) {
-      amountStr.value = '100'
-      startAutoFilled.value = false
-    }
-    return
-  }
-  // Regular mode: pre-fill amount from last non-container entry with same name
+// Pre-fill amount from the last entry with the same name
+watch(name, (n) => {
   if (props.editingEntry) return
   const nl = n.trim().toLowerCase()
   const last = allEntries.value
-    .filter((e) => e.name.toLowerCase() === nl && e.containerStart == null)
+    .filter((e) => e.name.toLowerCase() === nl)
     .sort((a, b) => b.date.localeCompare(a.date))[0]
   if (last) {
     amountStr.value = String(last.amountEaten)
@@ -178,7 +103,6 @@ const goalHintsText = computed(() => {
 })
 
 const goalHints = computed(() => {
-  if (containerMode.value && !isClosingContainer.value) return []
   const hints: { label: string; grams: number }[] = []
   const protein = parseFloat(proteinPer100g.value)
   const kcal = parseFloat(kcalPer100g.value)
@@ -196,12 +120,6 @@ const goalHints = computed(() => {
   if (fat > 0 && fatGoal.value - totalFat.value > 0)
     hints.push({ label: 'FAT', grams: Math.round(((fatGoal.value - totalFat.value) / fat) * 100) })
   return hints
-})
-
-const amountLabel = computed(() => {
-  if (isClosingContainer.value) return 'End Weight (g)'
-  if (containerMode.value) return 'Start Weight (g)'
-  return 'Amount (grams)'
 })
 
 const amountResolved = computed(() => {
@@ -283,6 +201,9 @@ async function onBarcodeScan(barcode: string) {
   else scanError.value = 'Product not found. Enter details manually or scan again.'
 }
 
+// Opened from the quick-scan button: look up the scanned barcode right away.
+if (props.initialBarcode) onBarcodeScan(props.initialBarcode)
+
 function applyNutrition(data: NutritionData) {
   name.value = data.brand ? `${data.name} (${data.brand})` : data.name
   proteinPer100g.value = String(data.proteinPer100g)
@@ -294,58 +215,8 @@ function applyNutrition(data: NutritionData) {
 }
 
 function submit() {
-  containerError.value = null
   const protein = parseFloat(proteinPer100g.value)
   if (isNaN(protein)) return
-
-  // Closing an open container
-  if (isClosingContainer.value) {
-    const endW = calcMathExpr(amountStr.value)
-    if (isNaN(endW) || endW < 0) {
-      containerError.value = 'End weight must be 0 or greater.'
-      return
-    }
-    if (endW >= props.editingEntry!.containerStart!) {
-      containerError.value = 'End weight must be less than start weight.'
-      return
-    }
-    emit('save', {
-      id: props.editingEntry?.id,
-      name: name.value,
-      amountStr: amountStr.value,
-      proteinPer100g: protein,
-      kcalPer100g: parseFloat(kcalPer100g.value) || undefined,
-      fiberPer100g: parseFloat(fiberPer100g.value) || undefined,
-      carbsPer100g: parseFloat(carbsPer100g.value) || undefined,
-      fatPer100g: parseFloat(fatPer100g.value) || undefined,
-      containerEndStr: amountStr.value,
-    })
-    return
-  }
-
-  // New container entry
-  if (containerMode.value) {
-    // REQ-48: block if open container for this food already exists
-    if (hasOpenContainer(name.value)) {
-      containerError.value = 'An open container for this food already exists. Close it first.'
-      return
-    }
-    emit('save', {
-      id: props.editingEntry?.id,
-      name: name.value,
-      amountStr: amountStr.value,
-      proteinPer100g: protein,
-      kcalPer100g: parseFloat(kcalPer100g.value) || undefined,
-      fiberPer100g: parseFloat(fiberPer100g.value) || undefined,
-      carbsPer100g: parseFloat(carbsPer100g.value) || undefined,
-      fatPer100g: parseFloat(fatPer100g.value) || undefined,
-      isContainerMode: true,
-      startAutoFilled: startAutoFilled.value,
-    })
-    return
-  }
-
-  // Regular entry
   emit('save', {
     id: props.editingEntry?.id,
     name: name.value,
@@ -355,13 +226,14 @@ function submit() {
     fiberPer100g: parseFloat(fiberPer100g.value) || undefined,
     carbsPer100g: parseFloat(carbsPer100g.value) || undefined,
     fatPer100g: parseFloat(fatPer100g.value) || undefined,
+    meal: meal.value,
   })
 }
 </script>
 
 <template>
   <ModalSheet
-    :title="isClosingContainer ? 'Enter End Weight' : editingEntry ? 'Edit Food' : 'Add Food'"
+    :title="editingEntry ? 'Edit Food' : 'Add Food'"
     full-height
     @close="emit('close')"
   >
@@ -376,12 +248,11 @@ function submit() {
               v-model="name"
               class="flex-1"
               placeholder="e.g. Avocado"
-              :readonly="isReadonlyFields"
-              :autofocus="!isReadonlyFields"
-              @focus="!isReadonlyFields && (suggestionsOpen = true)"
+              autofocus
+              @focus="suggestionsOpen = true"
               @blur="hideSuggestions"
             />
-            <IconButton v-if="!isReadonlyFields" variant="outlined" @click="showScanner = true">
+            <IconButton variant="outlined" @click="showScanner = true">
               <IcnScan class="w-4 h-4" />
             </IconButton>
           </div>
@@ -404,35 +275,22 @@ function submit() {
           </div>
         </div>
 
-        <!-- Open container info (read-only start weight display) -->
-        <div v-if="isClosingContainer" class="bg-amber-50 border border-amber-200 px-4 py-3">
-          <div class="text-[10px] font-semibold uppercase tracking-widest text-amber-600 mb-1">Start Weight</div>
-          <div class="text-2xl font-black">{{ editingEntry?.containerStart }}g</div>
-        </div>
-
-        <!-- Amount / start weight / end weight -->
+        <!-- Amount -->
         <div>
-          <FormLabel class="mb-1">{{ amountLabel }}</FormLabel>
+          <FormLabel class="mb-1">Amount (grams)</FormLabel>
           <FormInput
             ref="amountInput"
             v-model="amountStr"
             class="w-full"
-            :placeholder="isClosingContainer ? 'End weight' : '100'"
-            :autofocus="isReadonlyFields"
-            @input="startAutoFilled = false; lastAmountAutoFilled = false"
+            placeholder="100"
+            @input="lastAmountAutoFilled = false"
           />
           <div class="flex items-center justify-between mt-1.5">
-            <span v-if="!isClosingContainer && startAutoFilled" class="text-[10px] text-amber-600 font-medium">
-              Auto-filled from last container
-            </span>
-            <span v-else-if="!isClosingContainer && lastAmountAutoFilled" class="text-[10px] text-gray-400 font-medium">
+            <span v-if="lastAmountAutoFilled" class="text-[10px] text-gray-400 font-medium">
               From last entry
             </span>
-            <span v-else-if="!isClosingContainer" class="text-[10px] text-gray-400">Supports math (e.g. 50 + 25)</span>
-            <span v-if="isClosingContainer && editingEntry?.containerStart && amountStr" class="text-[10px] text-gray-500">
-              Consumed: {{ Math.max(0, editingEntry.containerStart - (calcMathExpr(amountStr) || 0)) }}g
-            </span>
-            <span v-else-if="amountResolved" class="text-[10px] font-bold text-black">
+            <span v-else class="text-[10px] text-gray-400">Supports math (e.g. 50 + 25)</span>
+            <span v-if="amountResolved" class="text-[10px] font-bold text-black">
               = {{ amountResolved }}g
             </span>
           </div>
@@ -443,24 +301,30 @@ function submit() {
         <div>
           <FormLabel class="mb-2">Nutritional info (per 100g)</FormLabel>
           <div class="grid grid-cols-3 gap-4">
-            <NutrInput v-model="kcalPer100g" label="Cals (g) / 100g" :readonly="isReadonlyFields" />
-            <NutrInput v-model="proteinPer100g" label="Pro (g) / 100g" :readonly="isReadonlyFields" />
-            <NutrInput v-model="fiberPer100g" label="Fib (g) / 100g" :readonly="isReadonlyFields" />
-            <NutrInput v-model="carbsPer100g" label="Carb (g) / 100g" :readonly="isReadonlyFields" />
-            <NutrInput v-model="fatPer100g" label="Fat (g) / 100g" :readonly="isReadonlyFields" />
+            <NutrInput v-model="kcalPer100g" label="Cals (g) / 100g" />
+            <NutrInput v-model="proteinPer100g" label="Pro (g) / 100g" />
+            <NutrInput v-model="fiberPer100g" label="Fib (g) / 100g" />
+            <NutrInput v-model="carbsPer100g" label="Carb (g) / 100g" />
+            <NutrInput v-model="fatPer100g" label="Fat (g) / 100g" />
           </div>
         </div>
 
-        <!-- Container mode toggle (only for new entries, not when editing or continuing a container) -->
-        <div v-if="!editingEntry && !newContainerFrom" class="flex items-center justify-between">
-          <div>
-            <div class="text-sm font-semibold">Container mode</div>
-            <div class="text-[10px] text-gray-400">Track start/end weight of a container</div>
+        <!-- Meal: preselected from the time of day, one tap to change -->
+        <div>
+          <FormLabel class="mb-2">Meal</FormLabel>
+          <div class="grid grid-cols-4 gap-2">
+            <button
+              v-for="m in MEALS"
+              :key="m.value"
+              type="button"
+              class="py-3 border text-[10px] font-bold uppercase tracking-widest transition-colors"
+              :class="meal === m.value ? 'border-black text-black' : 'border-gray-300 text-gray-400 active:bg-gray-100'"
+              :aria-pressed="meal === m.value"
+              @click="meal = m.value"
+            >
+              {{ m.label }}
+            </button>
           </div>
-          <Toggle
-            :model-value="containerMode"
-            @update:model-value="containerMode = $event; startAutoFilled = false"
-          />
         </div>
       </div>
 
@@ -468,17 +332,13 @@ function submit() {
         <ErrorBanner v-if="scanError" :message="scanError">
           <button class="ml-2 underline text-red-600" @click="showScanner = true">Scan again</button>
         </ErrorBanner>
-        <ErrorBanner v-if="containerError" :message="containerError" />
 
         <div v-if="barcodeLoading" class="text-center text-sm text-gray-400">
           Looking up product…
         </div>
 
-        <AppButton
-          :disabled="!proteinPer100g || (isClosingContainer && !amountStr)"
-          @click="submit"
-        >
-          {{ isClosingContainer ? 'Enter' : editingEntry ? 'Save Changes' : 'Add to Log' }}
+        <AppButton :disabled="!proteinPer100g" @click="submit">
+          {{ editingEntry ? 'Save Changes' : 'Add to Log' }}
         </AppButton>
       </div>
     </div>

@@ -3,7 +3,7 @@ import { useLocalStorage } from '@vueuse/core'
 import { useDateNavigation } from './useDateNavigation'
 import { calcMathExpr } from '@/utils/math'
 import { calcEntryNutrients } from '@/utils/nutrition'
-import type { FoodEntry, FoodGroup } from '@/types'
+import type { FoodEntry, FoodEntryDraft, FoodGroup } from '@/types'
 
 type Store = Record<string, Record<string, FoodEntry>>
 
@@ -96,66 +96,9 @@ export function useFoodEntries() {
     return e ? { id: editingId.value, ...e } : null
   })
 
-  function saveEntry(data: {
-    id?: string
-    name: string
-    amountStr: string
-    proteinPer100g: number
-    kcalPer100g?: number
-    fiberPer100g?: number
-    carbsPer100g?: number
-    fatPer100g?: number
-    isContainerMode?: boolean
-    startAutoFilled?: boolean
-    containerEndStr?: string
-  }): boolean {
+  function saveEntry(data: FoodEntryDraft): boolean {
     const date = currentDateString.value
     const id = data.id ?? Date.now().toString()
-
-    // Close an open container (REQ-44)
-    if (data.containerEndStr !== undefined) {
-      const existing = store.value[date]?.[id]
-      if (!existing?.containerStart) return false
-      const endW = calcMathExpr(data.containerEndStr)
-      if (isNaN(endW) || endW < 0) return false
-      const consumed = existing.containerStart - endW
-      if (consumed <= 0) return false
-      if (!store.value[date]) store.value[date] = {}
-      store.value[date][id] = {
-        ...existing,
-        name: data.name || existing.name,
-        amountEaten: consumed,
-        containerEnd: endW,
-        proteinPer100g: data.proteinPer100g,
-        kcalPer100g: data.kcalPer100g,
-        fiberPer100g: data.fiberPer100g,
-        carbsPer100g: data.carbsPer100g,
-        fatPer100g: data.fatPer100g,
-      }
-      return true
-    }
-
-    // New container entry (REQ-41)
-    if (data.isContainerMode) {
-      const startW = calcMathExpr(data.amountStr)
-      if (isNaN(startW) || startW <= 0) return false
-      if (!store.value[date]) store.value[date] = {}
-      store.value[date][id] = {
-        name: data.name || 'Unnamed',
-        amountEaten: 0,
-        proteinPer100g: data.proteinPer100g,
-        kcalPer100g: data.kcalPer100g,
-        fiberPer100g: data.fiberPer100g,
-        carbsPer100g: data.carbsPer100g,
-        fatPer100g: data.fatPer100g,
-        date,
-        containerStart: startW,
-        startAutoFilled: data.startAutoFilled,
-      }
-      return true
-    }
-
-    // Regular entry
     const amount = calcMathExpr(data.amountStr)
     if (!amount || amount <= 0) return false
     if (!store.value[date]) store.value[date] = {}
@@ -168,6 +111,7 @@ export function useFoodEntries() {
       carbsPer100g: data.carbsPer100g,
       fatPer100g: data.fatPer100g,
       date,
+      meal: data.meal,
     }
     return true
   }
@@ -175,54 +119,6 @@ export function useFoodEntries() {
   function deleteEntry(id: string) {
     delete store.value[currentDateString.value]?.[id]
     if (editingId.value === id) editingId.value = null
-  }
-
-  // REQ-48: only one open container per food name
-  function hasOpenContainer(name: string): boolean {
-    const nl = name.trim().toLowerCase()
-    return Object.values(store.value).some((day) =>
-      Object.values(day).some(
-        (e) => e.name.toLowerCase() === nl && e.containerStart != null && e.containerEnd == null,
-      ),
-    )
-  }
-
-  // REQ-46: last closed container for the same food within 7 days
-  function getLastClosedContainer(name: string): FoodEntry | null {
-    const nl = name.trim().toLowerCase()
-    const cutoff = Date.now() - 7 * 24 * 60 * 60 * 1000
-    let best: FoodEntry | null = null
-    let bestDate = ''
-    for (const [dateStr, dayEntries] of Object.entries(store.value)) {
-      if (new Date(dateStr + 'T00:00:00').getTime() < cutoff) continue
-      for (const e of Object.values(dayEntries)) {
-        if (
-          e.name.toLowerCase() === nl &&
-          e.containerStart != null &&
-          e.containerEnd != null &&
-          dateStr >= bestDate
-        ) {
-          best = e
-          bestDate = dateStr
-        }
-      }
-    }
-    return best
-  }
-
-  // Returns the minimum containerEnd across all closed container entries for a food name
-  // = the actual remaining weight in that physical container
-  function getContainerRemainingWeight(name: string): number | null {
-    const nl = name.trim().toLowerCase()
-    let min: number | null = null
-    for (const dayEntries of Object.values(store.value)) {
-      for (const e of Object.values(dayEntries)) {
-        if (e.name.toLowerCase() === nl && e.containerStart != null && e.containerEnd != null) {
-          if (min === null || e.containerEnd < min) min = e.containerEnd
-        }
-      }
-    }
-    return min
   }
 
   // REQ-30: sum consumed % for a group across all dates
@@ -284,9 +180,6 @@ export function useFoodEntries() {
     editingId,
     saveEntry,
     deleteEntry,
-    hasOpenContainer,
-    getLastClosedContainer,
-    getContainerRemainingWeight,
     getGroupConsumedPct,
     logPortion,
     getDayTotals,

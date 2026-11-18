@@ -18,7 +18,7 @@ Log food, track protein, carbs, fat, fiber & calories. Barcode scanner included.
 - **Daily dashboard** — protein & fiber as hero metrics, calories beneath
 - **Fast food logging** — autocomplete from ~11k built-in foods + your own history
 - **Barcode scanner** — scans EAN/UPC/QR via native `BarcodeDetector` (ZXing fallback); results cached 30 days
-- **Container mode** — track start/end weights; consumed amount calculated automatically
+- **Meals** — file each entry under breakfast, lunch, dinner or snack (preselected by time of day)
 - **Groups / recipes** — bundle entries into a batch, log percentages consumed across 7-day lifespan
 - **Smart goals** — protein goal auto-calculated from weight, age, gender, activity, and fitness target (Mifflin-St Jeor); carbs & fat goals derived from the calorie budget
 - **Day navigation** — swipe or tap to move between days

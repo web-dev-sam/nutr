@@ -2,7 +2,6 @@
 import { ref, computed, type Ref } from 'vue'
 import { useLocalStorage } from '@vueuse/core'
 import { useFoodEntries } from '@/composables/useFoodEntries'
-import { useExerciseEntries } from '@/composables/useExerciseEntries'
 import { useProfile } from '@/composables/useProfile'
 import IcnChevLeft from '~icons/lucide/chevron-left'
 import IcnChevRight from '~icons/lucide/chevron-right'
@@ -11,7 +10,6 @@ type Stat = 'kcal' | 'protein' | 'fiber' | 'carbs' | 'fat' | 'water'
 type Period = 'week' | 'month'
 
 const { getDayTotals, getDayWater } = useFoodEntries()
-const { getDayKcalBurned } = useExerciseEntries()
 const { tdee, calorieGoal, proteinGoal, fiberGoal, carbsGoal, fatGoal, waterGoal } = useProfile()
 
 const nullNumSerializer = {
@@ -131,8 +129,7 @@ const statUnit = computed(() => (stat.value === 'kcal' ? 'kcal' : stat.value ===
 const chartData = computed(() =>
   days.value.map((date) => {
     const t = getDayTotals(date)
-    const raw = stat.value === 'water' ? getDayWater(date) : t[stat.value]
-    const value = stat.value === 'kcal' ? Math.max(0, raw - getDayKcalBurned(date)) : raw
+    const value = stat.value === 'water' ? getDayWater(date) : t[stat.value]
     return { date, value }
   }),
 )

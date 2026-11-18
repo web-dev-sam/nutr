@@ -1,14 +1,13 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { calcEntryNutrients } from '@/utils/nutrition'
+import { MEALS, mealForEntry } from '@/utils/meal'
 import { useFoodEntries } from '@/composables/useFoodEntries'
-import { useExerciseEntries } from '@/composables/useExerciseEntries'
 import { useDateNavigation } from '@/composables/useDateNavigation'
 import { useGroups } from '@/composables/useGroups'
 import FoodItem from '@/components/FoodItem.vue'
 import FoodForm from '@/components/FoodForm.vue'
-import ExerciseItem from '@/components/ExerciseItem.vue'
-import ExerciseForm from '@/components/ExerciseForm.vue'
+import BarcodeScanner from '@/components/BarcodeScanner.vue'
 import WaterForm from '@/components/WaterForm.vue'
 import GroupItem from '@/components/GroupItem.vue'
 import PortionForm from '@/components/PortionForm.vue'
@@ -17,9 +16,10 @@ import AppButton from '@/components/ui/AppButton.vue'
 import OutlineButton from '@/components/ui/OutlineButton.vue'
 import IconButton from '@/components/ui/IconButton.vue'
 import FormInput from '@/components/ui/FormInput.vue'
-import type { FoodGroup } from '@/types'
+import type { FoodEntryDraft, FoodGroup } from '@/types'
 import IcnPlus from '~icons/lucide/plus'
-import IcnFlame from '~icons/lucide/flame'
+import IcnScan from '~icons/lucide/scan-barcode'
+import IcnListChecks from '~icons/lucide/list-checks'
 import IcnDroplet from '~icons/lucide/droplet'
 import IcnX from '~icons/lucide/x'
 
@@ -38,51 +38,21 @@ const {
   saveEntry,
   deleteEntry,
   getGroupConsumedPct,
-  getContainerRemainingWeight,
 } = useFoodEntries()
-const { todaysExercises, totalKcalBurned, saveExercise, deleteExercise } = useExerciseEntries()
 const { formattedDate, isToday, previousDay, nextDay, goToToday } = useDateNavigation()
 const { allGroups, isActive, createGroup, deleteGroup } = useGroups()
 
-const showExerciseForm = ref(false)
 const showWaterForm = ref(false)
 
-// Categorize an entry into a meal based on the time it was added.
-// Entry ids are millisecond epoch timestamps (Date.now()).
-//   Breakfast: 04:00–10:59 · Lunch: 11:00–16:59 · Dinner: 17:00–03:59
-type Meal = 'Breakfast' | 'Lunch' | 'Dinner'
-function mealForId(id: string): Meal {
-  const h = new Date(Number(id)).getHours()
-  if (h >= 4 && h < 11) return 'Breakfast'
-  if (h >= 11 && h < 17) return 'Lunch'
-  return 'Dinner'
-}
-
-const combinedEntries = computed(() => {
-  const foods = todaysEntries.value.map(([id, entry]) => ({ kind: 'food' as const, id, entry }))
-  const exercises = todaysExercises.value.map(([id, entry]) => ({ kind: 'exercise' as const, id, entry }))
-  const sorted = [...foods, ...exercises].sort((a, b) => a.id.localeCompare(b.id))
-  // Items stay in time order; flag the first item of each meal run so a
-  // heading can be rendered above it.
-  let prevMeal: Meal | null = null
-  return sorted.map((item) => {
-    const meal = mealForId(item.id)
-    const showHeading = meal !== prevMeal
-    prevMeal = meal
-    return { ...item, meal, showHeading }
-  })
-})
+// Fixed-order meal sections; entries keep time order (todaysEntries is sorted by id).
+const mealSections = computed(() =>
+  MEALS.map((m) => ({
+    ...m,
+    items: todaysEntries.value.filter(([id, e]) => mealForEntry(id, e.meal) === m.value),
+  })).filter((s) => s.items.length > 0),
+)
 
 const showForm = ref(false)
-const containerPrefill = ref<{
-  name: string
-  proteinPer100g: number
-  kcalPer100g?: number
-  fiberPer100g?: number
-  carbsPer100g?: number
-  fatPer100g?: number
-  startWeight: number
-} | null>(null)
 
 // ── Selection mode (REQ-27) ──────────────────────────────────────────────────
 const selectionMode = ref(false)
@@ -109,14 +79,7 @@ function toggleSelect(id: string) {
   else selectedIds.value.push(id)
 }
 
-// Only closed, non-portion entries are selectable (REQ-27)
-const canCreateGroup = computed(
-  () =>
-    selectedIds.value.length >= 2 &&
-    todaysEntries.value
-      .filter(([id]) => selectedIds.value.includes(id))
-      .every(([, e]) => !(e.containerStart != null && e.containerEnd == null)),
-)
+const canCreateGroup = computed(() => selectedIds.value.length >= 2)
 
 function startGroupCreation() {
   groupName.value = ''
@@ -137,50 +100,32 @@ const portionGroup = ref<FoodGroup | null>(null)
 // ── Form helpers ─────────────────────────────────────────────────────────────
 function openAdd() {
   editingId.value = null
-  containerPrefill.value = null
+  scannedBarcode.value = null
   showForm.value = true
+}
+
+// Quick scan: open the camera directly, then the add form pre-filled from the barcode lookup.
+const showQuickScanner = ref(false)
+const scannedBarcode = ref<string | null>(null)
+function onQuickScan(barcode: string) {
+  showQuickScanner.value = false
+  openAdd()
+  scannedBarcode.value = barcode
 }
 function openEdit(id: string) {
   editingId.value = id
-  containerPrefill.value = null
   showForm.value = true
 }
-function openAddNext(id: string) {
-  const entry = todaysEntries.value.find(([eid]) => eid === id)?.[1]
-  if (!entry?.containerEnd) return
-  editingId.value = null
-  containerPrefill.value = {
-    name: entry.name,
-    proteinPer100g: entry.proteinPer100g,
-    kcalPer100g: entry.kcalPer100g,
-    fiberPer100g: entry.fiberPer100g,
-    carbsPer100g: entry.carbsPer100g,
-    fatPer100g: entry.fatPer100g,
-    startWeight: getContainerRemainingWeight(entry.name) ?? entry.containerEnd,
-  }
-  showForm.value = true
-}
-function onSave(data: {
-  id?: string
-  name: string
-  amountStr: string
-  proteinPer100g: number
-  kcalPer100g?: number
-  fiberPer100g?: number
-  carbsPer100g?: number
-  fatPer100g?: number
-  isContainerMode?: boolean
-  startAutoFilled?: boolean
-  containerEndStr?: string
-}) {
+function onSave(data: FoodEntryDraft) {
   saveEntry(data)
   showForm.value = false
   editingId.value = null
+  scannedBarcode.value = null
 }
 function onClose() {
   showForm.value = false
   editingId.value = null
-  containerPrefill.value = null
+  scannedBarcode.value = null
 }
 
 const r = (n: number) => Math.round(n)
@@ -195,7 +140,7 @@ const sumNutrient = (key: 'protein' | 'kcal' | 'fiber' | 'carbs' | 'fat') =>
   summaryEntries.value?.reduce((s, e) => s + (calcEntryNutrients(e)[key] ?? 0), 0)
 
 const summaryProtein = computed(() => sumNutrient('protein') ?? totalProtein.value)
-const summaryKcal = computed(() => (sumNutrient('kcal') ?? totalKcal.value) - totalKcalBurned.value)
+const summaryKcal = computed(() => sumNutrient('kcal') ?? totalKcal.value)
 const summaryFiber = computed(() => sumNutrient('fiber') ?? totalFiber.value)
 const summaryCarbs = computed(() => sumNutrient('carbs') ?? totalCarbs.value)
 const summaryFat = computed(() => sumNutrient('fat') ?? totalFat.value)
@@ -259,35 +204,26 @@ const summaryFat = computed(() => sumNutrient('fat') ?? totalFat.value)
         </div>
       </div>
 
-      <!-- Food + exercise items -->
+      <!-- Food items -->
       <div class="mt-1 border-t border-gray-100">
-        <template v-for="item in combinedEntries" :key="item.id">
-          <div
-            v-if="item.showHeading"
-            class="px-5 pt-4 pb-1 text-[10px] font-semibold uppercase tracking-widest text-gray-400"
-          >
-            {{ item.meal }}
+        <template v-for="section in mealSections" :key="section.value">
+          <div class="px-5 pt-4 pb-1 text-[10px] font-semibold uppercase tracking-widest text-gray-400">
+            {{ section.label }}
           </div>
           <FoodItem
-            v-if="item.kind === 'food'"
-            :entry="item.entry"
+            v-for="[id, entry] in section.items"
+            :key="id"
+            :entry="entry"
             :selection-mode="selectionMode"
-            :selected="selectedIds.includes(item.id)"
-            :active="activeId === item.id"
-            :container-empty="item.entry.containerStart != null && item.entry.containerEnd != null && getContainerRemainingWeight(item.entry.name) === 0"
-            @edit="openEdit(item.id)"
-            @add-next="openAddNext(item.id)"
-            @delete="deleteEntry(item.id)"
-            @toggle-select="toggleSelect(item.id)"
-            @activate="setActive(item.id)"
-          />
-          <ExerciseItem
-            v-else
-            :entry="item.entry"
-            @delete="deleteExercise(item.id)"
+            :selected="selectedIds.includes(id)"
+            :active="activeId === id"
+            @edit="openEdit(id)"
+            @delete="deleteEntry(id)"
+            @toggle-select="toggleSelect(id)"
+            @activate="setActive(id)"
           />
         </template>
-        <div v-if="combinedEntries.length === 0" class="px-5 py-10 text-center text-sm text-gray-400">
+        <div v-if="mealSections.length === 0" class="px-5 py-10 text-center text-sm text-gray-400">
           No entries yet.
         </div>
       </div>
@@ -302,7 +238,6 @@ const summaryFat = computed(() => sumNutrient('fat') ?? totalFat.value)
           :key="id"
           :group="group"
           :is-active="isActive(group)"
-          :consumed-pct="getGroupConsumedPct(group.id)"
           @log-portion="portionGroup = group"
           @delete="deleteGroup(id)"
         />
@@ -311,16 +246,18 @@ const summaryFat = computed(() => sumNutrient('fat') ?? totalFat.value)
 
     <!-- Action bar (pinned, same pattern as nav) -->
     <div class="shrink-0 border-t border-gray-100 px-5 py-3 flex gap-3">
-      <AppButton size="lg" class="flex-1" @click="openAdd">
-        <IcnPlus class="w-4 h-4" />
-        Add Entry
-      </AppButton>
+      <OutlineButton size="lg" class="flex-1" @click="showQuickScanner = true">
+        <IcnScan class="w-4 h-4" />
+        <!-- Trim the label box to cap height so flex centering aligns the caps with the icon -->
+        <span class="[text-box:trim-both_cap_alphabetic]">Scan</span>
+      </OutlineButton>
       <OutlineButton
         size="lg"
         class="px-4"
-        @click="showExerciseForm = true"
+        aria-label="Add entry"
+        @click="openAdd"
       >
-        <IcnFlame class="w-4 h-4" />
+        <IcnPlus class="w-4 h-4" />
       </OutlineButton>
       <OutlineButton
         size="lg"
@@ -333,9 +270,10 @@ const summaryFat = computed(() => sumNutrient('fat') ?? totalFat.value)
         v-if="!selectionMode && todaysEntries.length >= 2"
         size="lg"
         class="px-4"
+        aria-label="Select entries"
         @click="enterSelectionMode"
       >
-        Select
+        <IcnListChecks class="w-4 h-4" />
       </OutlineButton>
     </div>
   </div>
@@ -372,7 +310,7 @@ const summaryFat = computed(() => sumNutrient('fat') ?? totalFat.value)
   <FoodForm
     v-if="showForm"
     :editing-entry="editingEntry"
-    :new-container-from="containerPrefill"
+    :initial-barcode="scannedBarcode"
     @save="onSave"
     @close="onClose"
   />
@@ -385,11 +323,7 @@ const summaryFat = computed(() => sumNutrient('fat') ?? totalFat.value)
     @close="portionGroup = null"
   />
 
-  <ExerciseForm
-    v-if="showExerciseForm"
-    @save="(kcal) => { saveExercise(kcal); showExerciseForm = false }"
-    @close="showExerciseForm = false"
-  />
+  <BarcodeScanner v-if="showQuickScanner" @scan="onQuickScan" @close="showQuickScanner = false" />
 
   <WaterForm
     v-if="showWaterForm"
