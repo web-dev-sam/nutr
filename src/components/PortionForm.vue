@@ -25,6 +25,7 @@ const pct = computed<number | null>(() => {
 })
 
 const displayPct = computed(() => (pct.value != null ? Math.round(pct.value * 100) : null))
+const batchWeight = computed(() => props.group.members.reduce((s, m) => s + m.amountEaten, 0))
 const overLimit = computed(() => pct.value != null && props.consumedPct + pct.value > 1)
 
 function submit() {
@@ -37,7 +38,7 @@ function submit() {
 <template>
   <ModalSheet
     title="Log Portion"
-    :subtitle="`${group.name} · ${Math.round(group.totalWeight)}g batch`"
+    :subtitle="`${group.name} · ${Math.round(batchWeight)}g batch`"
     @close="emit('close')"
   >
     <div class="px-5 py-6 space-y-4">

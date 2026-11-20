@@ -318,7 +318,7 @@ const summaryFat = computed(() => sumNutrient('fat') ?? totalFat.value)
   <PortionForm
     v-if="portionGroup"
     :group="portionGroup"
-    :consumed-pct="getGroupConsumedPct(portionGroup.id)"
+    :consumed-pct="getGroupConsumedPct(portionGroup)"
     @logged="portionGroup = null"
     @close="portionGroup = null"
   />

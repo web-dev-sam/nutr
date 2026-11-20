@@ -21,11 +21,11 @@ While a user edits any field that accepts computed input, the resolved value is 
 - **Group portion field** (percentage): `0.8` shows `80%` while typing
 
 ## Group
-A named recipe/batch of Log Entries. The Group itself **does not contribute to any day's totals** — it is a standing object, not a daily log. The Group computes a **weighted-average** of nutritional values per 100g across its members and tracks the total batch weight (sum of member amounts).
+A named recipe/batch of Log Entries. The Group itself **does not contribute to any day's totals** — it is a standing object, not a daily log. The Group stores a copy of its member entries (name, amount, nutritional values per 100g); the batch weight is the sum of member amounts.
 
 **Lifespan:** 7 days from creation. After that the Group expires and can no longer be portioned against.
 
-**Portion Log Entry:** the user logs consumption from a Group by creating a Portion Log Entry on a specific day, entering a percentage of the Group consumed. That percentage × the Group's total nutrition is added to that day's totals.
+**Portion Log Entry:** the user logs consumption from a Group on a specific day by entering a percentage of the Group consumed. Each member is added to that day as its own Log Entry, its amount scaled by that percentage — the Group is never logged as a single combined entry. Consumed share of a Group = logged member weight ÷ batch weight.
 
 **Percentage input rules:**
 - `0 < x ≤ 1` → decimal fraction (0.5 = 50%, 1.0 = 100%)

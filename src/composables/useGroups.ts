@@ -1,9 +1,37 @@
 import { computed } from 'vue'
 import { useLocalStorage } from '@vueuse/core'
-import type { FoodEntry, FoodGroup } from '@/types'
+import type { FoodEntry, FoodGroup, GroupMember } from '@/types'
 
 const GROUP_ACTIVE_MS = 7 * 24 * 60 * 60 * 1000
 const groupStore = useLocalStorage<Record<string, FoodGroup>>('nutr-groups', {})
+
+// Groups saved before members were stored hold only batch averages and total weight:
+// turn each into a single member so it stays loggable (same as 005_group_members.sql).
+type LegacyGroup = Omit<FoodGroup, 'members'> &
+  Omit<GroupMember, 'name' | 'amountEaten'> & {
+    totalWeight: number
+  }
+for (const [id, g] of Object.entries(groupStore.value)) {
+  if (g.members) continue
+  const { totalWeight, proteinPer100g, kcalPer100g, fiberPer100g, carbsPer100g, fatPer100g } =
+    g as unknown as LegacyGroup
+  groupStore.value[id] = {
+    id: g.id,
+    name: g.name,
+    createdAt: g.createdAt,
+    members: [
+      {
+        name: g.name,
+        amountEaten: totalWeight,
+        proteinPer100g,
+        kcalPer100g,
+        fiberPer100g,
+        carbsPer100g,
+        fatPer100g,
+      },
+    ],
+  }
+}
 
 export function useGroups() {
   const allGroups = computed<[string, FoodGroup][]>(() =>
@@ -14,40 +42,23 @@ export function useGroups() {
     return Date.now() - group.createdAt < GROUP_ACTIVE_MS
   }
 
-  // REQ-28: weighted-average nutrients across member entries
+  // REQ-28: the group keeps its member entries; portions re-add them scaled.
   function createGroup(entries: FoodEntry[], name: string): string | null {
     if (entries.length < 2) return 'Select at least 2 entries'
-    const totalWeight = entries.reduce((s, e) => s + e.amountEaten, 0)
-    if (totalWeight <= 0) return 'Entries have no weight'
-
-    const proteinPer100g =
-      entries.reduce((s, e) => s + e.proteinPer100g * e.amountEaten, 0) / totalWeight
-    const hasKcal = entries.some((e) => e.kcalPer100g != null)
-    const kcalPer100g = hasKcal
-      ? entries.reduce((s, e) => s + (e.kcalPer100g ?? 0) * e.amountEaten, 0) / totalWeight
-      : undefined
-    const hasFiber = entries.some((e) => e.fiberPer100g != null)
-    const fiberPer100g = hasFiber
-      ? entries.reduce((s, e) => s + (e.fiberPer100g ?? 0) * e.amountEaten, 0) / totalWeight
-      : undefined
-    const hasCarbs = entries.some((e) => e.carbsPer100g != null)
-    const carbsPer100g = hasCarbs
-      ? entries.reduce((s, e) => s + (e.carbsPer100g ?? 0) * e.amountEaten, 0) / totalWeight
-      : undefined
-    const hasFat = entries.some((e) => e.fatPer100g != null)
-    const fatPer100g = hasFat
-      ? entries.reduce((s, e) => s + (e.fatPer100g ?? 0) * e.amountEaten, 0) / totalWeight
-      : undefined
+    if (entries.reduce((s, e) => s + e.amountEaten, 0) <= 0) return 'Entries have no weight'
 
     const group: FoodGroup = {
       id: Date.now().toString(),
       name: name.trim() || 'Unnamed Group',
-      proteinPer100g: Math.round(proteinPer100g * 10) / 10,
-      kcalPer100g: kcalPer100g != null ? Math.round(kcalPer100g) : undefined,
-      fiberPer100g: fiberPer100g != null ? Math.round(fiberPer100g * 10) / 10 : undefined,
-      carbsPer100g: carbsPer100g != null ? Math.round(carbsPer100g * 10) / 10 : undefined,
-      fatPer100g: fatPer100g != null ? Math.round(fatPer100g * 10) / 10 : undefined,
-      totalWeight,
+      members: entries.map((e) => ({
+        name: e.name,
+        amountEaten: e.amountEaten,
+        proteinPer100g: e.proteinPer100g,
+        kcalPer100g: e.kcalPer100g,
+        fiberPer100g: e.fiberPer100g,
+        carbsPer100g: e.carbsPer100g,
+        fatPer100g: e.fatPer100g,
+      })),
       createdAt: Date.now(),
     }
     groupStore.value[group.id] = group

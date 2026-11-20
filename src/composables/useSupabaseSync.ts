@@ -82,12 +82,7 @@ export function useSupabaseSync() {
     return {
       id,
       name: g.name,
-      protein_per100g: g.proteinPer100g,
-      kcal_per100g: g.kcalPer100g ?? null,
-      fiber_per100g: g.fiberPer100g ?? null,
-      carbs_per100g: g.carbsPer100g ?? null,
-      fat_per100g: g.fatPer100g ?? null,
-      total_weight: g.totalWeight,
+      members: g.members,
       created_at_ms: g.createdAt,
     }
   }
@@ -196,12 +191,7 @@ export function useSupabaseSync() {
           groupStore.value[row.id] = {
             id: row.id,
             name: row.name,
-            proteinPer100g: row.protein_per100g,
-            kcalPer100g: row.kcal_per100g ?? undefined,
-            fiberPer100g: row.fiber_per100g ?? undefined,
-            carbsPer100g: row.carbs_per100g ?? undefined,
-            fatPer100g: row.fat_per100g ?? undefined,
-            totalWeight: row.total_weight,
+            members: row.members,
             createdAt: row.created_at_ms,
           }
         }

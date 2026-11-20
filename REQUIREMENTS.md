@@ -82,11 +82,11 @@
 
 **REQ-27** User can select 2 or more Log Entries and create a Group from them.
 
-**REQ-28** A Group has a name and stores a weighted-average of nutritional values per 100g across its member entries, plus the total batch weight (sum of member amounts). The Group itself does not contribute to any day's totals.
+**REQ-28** A Group has a name and stores its member entries (name, amount, nutritional values per 100g); the batch weight is the sum of member amounts. The Group itself does not contribute to any day's totals.
 
 **REQ-29** A Group is active for 7 days from creation. After expiry it becomes read-only.
 
-**REQ-30** While a Group is active, the user can log a Portion Log Entry against it on any day by entering a percentage consumed:
+**REQ-30** While a Group is active, the user can log a portion of it on any day by entering a percentage consumed. Each member is added as its own Portion Log Entry with its amount scaled by that percentage (the Group is not added as one entry):
 - `0 < x ≤ 1` → decimal (0.5 = 50%, 1.0 = 100%)
 - `x > 1` → direct percentage (50 = 50%, 100 = 100%)
 - `x ≤ 0` → blocked

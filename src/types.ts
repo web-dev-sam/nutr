@@ -51,14 +51,20 @@ export type NutritionData = {
   fatPer100g?: number
 }
 
-export type FoodGroup = {
-  id: string
+// A Log Entry captured into a Group; logging a portion re-adds these, scaled.
+export type GroupMember = {
   name: string
+  amountEaten: number
   proteinPer100g: number
   kcalPer100g?: number
   fiberPer100g?: number
   carbsPer100g?: number
   fatPer100g?: number
-  totalWeight: number
+}
+
+export type FoodGroup = {
+  id: string
+  name: string
+  members: GroupMember[]
   createdAt: number
 }

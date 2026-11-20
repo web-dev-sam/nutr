@@ -121,30 +121,32 @@ export function useFoodEntries() {
     if (editingId.value === id) editingId.value = null
   }
 
-  // REQ-30: sum consumed % for a group across all dates
-  function getGroupConsumedPct(groupId: string): number {
-    return Object.values(store.value)
+  // REQ-30: consumed fraction of a group = logged member weight / batch weight, across all dates
+  function getGroupConsumedPct(group: FoodGroup): number {
+    const batchWeight = group.members.reduce((s, m) => s + m.amountEaten, 0)
+    const logged = Object.values(store.value)
       .flatMap((d) => Object.values(d))
-      .filter((e) => e.groupId === groupId)
-      .reduce((s, e) => s + (e.percentage ?? 0), 0)
+      .filter((e) => e.groupId === group.id)
+      .reduce((s, e) => s + e.amountEaten, 0)
+    return logged / batchWeight
   }
 
-  // REQ-30: log a portion of a group as a food entry
+  // REQ-30: log a portion of a group as one entry per member, each scaled by pct
   function logPortion(group: FoodGroup, date: string, pct: number): void {
-    const amount = pct * group.totalWeight
     if (!store.value[date]) store.value[date] = {}
-    store.value[date][Date.now().toString()] = {
-      name: group.name,
-      amountEaten: amount,
-      proteinPer100g: group.proteinPer100g,
-      kcalPer100g: group.kcalPer100g,
-      fiberPer100g: group.fiberPer100g,
-      carbsPer100g: group.carbsPer100g,
-      fatPer100g: group.fatPer100g,
-      date,
-      groupId: group.id,
-      percentage: pct,
-    }
+    // Read back through the store so writes go through the reactive proxy.
+    const day = store.value[date]
+    // Ids are creation timestamps (see mealForEntry); offset by index to keep them unique.
+    const now = Date.now()
+    group.members.forEach((m, i) => {
+      day[String(now + i)] = {
+        ...m,
+        amountEaten: m.amountEaten * pct,
+        date,
+        groupId: group.id,
+        percentage: pct,
+      }
+    })
   }
 
   function getDayTotals(date: string) {
