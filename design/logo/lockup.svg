@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1002 432" width="1002" height="432">
+  <title>Nutr — Dew lockup</title>
+  <g transform="translate(-11 21.3) scale(0.75)">
+    <path d="M323.7 44.7C340.6 188.9 191.6 302.2 134.7 395.8A150 150 0 0 1 106.2 259C137.1 151.4 263.8 94.1 323.7 44.7Z" fill="#a8c4ff"/>
+    <path d="M323.7 44.7C348.4 118.3 425.5 234.1 394.6 341.7A150 150 0 0 1 151 412.7C210.9 307.8 357.9 193.9 323.7 44.7Z" fill="#3665e4"/>
+  </g>
+  <path transform="translate(358.5 297) scale(0.92)" d="M16 0V-176M16 -94A66 69 0 0 1 148 -94V0M202 -176V-82A66 69 0 0 0 334 -82M334 -176V0M434 -236V-60A44 44 0 0 0 478 -16H500M386 -160H500M540 0V-176M540 -94A66 66 0 0 1 606 -160H630" fill="none" stroke="#161619" stroke-width="32"/>
+</svg>
