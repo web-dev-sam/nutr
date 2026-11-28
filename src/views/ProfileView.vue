@@ -7,6 +7,8 @@ import FormLabel from '@/components/ui/FormLabel.vue'
 import FormInput from '@/components/ui/FormInput.vue'
 import LabeledSlider from '@/components/ui/LabeledSlider.vue'
 import HoldDeleteButton from '@/components/ui/HoldDeleteButton.vue'
+import { inputClass, sectionLabelClass } from '@/components/ui/classes'
+import IcnChevRight from '~icons/lucide/chevron-right'
 
 const {
   profile,
@@ -98,202 +100,205 @@ const syncLabel = computed(() => {
 </script>
 
 <template>
-  <div class="min-h-full px-5 pt-12 pb-10">
-    <h1 class="text-2xl font-black mb-6">Profile</h1>
+  <div class="min-h-full px-4 pt-12 pb-10 space-y-6">
+    <h1 class="px-1 text-xl font-semibold">Profile</h1>
 
-    <div class="grid grid-cols-3 gap-4 mb-8">
-      <div>
-        <FormLabel>Weight (kg)</FormLabel>
-        <FormInput v-model="form.weight" variant="field" class="w-full" type="number" inputmode="decimal" />
+    <section class="px-1">
+      <div class="grid grid-cols-3 gap-3 mb-6">
+        <div>
+          <FormLabel class="mb-2">Weight (kg)</FormLabel>
+          <FormInput v-model="form.weight" variant="field" class="w-full" type="number" inputmode="decimal" />
+        </div>
+        <div>
+          <FormLabel class="mb-2">Height (cm)</FormLabel>
+          <FormInput v-model="form.height" variant="field" class="w-full" type="number" inputmode="decimal" />
+        </div>
+        <div>
+          <FormLabel class="mb-2">Age</FormLabel>
+          <FormInput v-model="form.age" variant="field" class="w-full" type="number" inputmode="numeric" />
+        </div>
       </div>
-      <div>
-        <FormLabel>Height (cm)</FormLabel>
-        <FormInput v-model="form.height" variant="field" class="w-full" type="number" inputmode="decimal" />
-      </div>
-      <div>
-        <FormLabel>Age</FormLabel>
-        <FormInput v-model="form.age" variant="field" class="w-full" type="number" inputmode="numeric" />
+
+      <LabeledSlider
+        v-model="form.gender"
+        label="Gender"
+        :value-label="genderLabel"
+        min-label="Female"
+        max-label="Male"
+      />
+
+      <LabeledSlider
+        v-model="form.activity"
+        label="Activity Level"
+        :value-label="activityLabel"
+        min-label="Sedentary"
+        max-label="Very Active"
+      />
+
+      <LabeledSlider
+        v-model="form.goal"
+        label="Primary Focus"
+        :value-label="goalLabel"
+        min-label="Cardio/Lean"
+        max-label="Bulking"
+      />
+    </section>
+
+    <div class="rounded-xl border border-border bg-card px-4 py-3.5 shadow-xs">
+      <div :class="[sectionLabelClass, 'mb-1.5']">Daily Energy Expenditure</div>
+      <div class="flex items-baseline gap-1 tabular-nums">
+        <span class="text-3xl font-semibold tracking-tight">{{ tdee.toLocaleString() }}</span>
+        <span class="text-sm text-muted-foreground">kcal</span>
       </div>
     </div>
 
-    <LabeledSlider
-      v-model="form.gender"
-      label="Gender"
-      :value-label="genderLabel"
-      min-label="Female"
-      max-label="Male"
-    />
-
-    <LabeledSlider
-      v-model="form.activity"
-      label="Activity Level"
-      :value-label="activityLabel"
-      min-label="Sedentary"
-      max-label="Very Active"
-    />
-
-    <LabeledSlider
-      v-model="form.goal"
-      class="mb-8"
-      label="Primary Focus"
-      :value-label="goalLabel"
-      min-label="Cardio/Lean"
-      max-label="Bulking"
-    />
-
-    <div class="bg-gray-100 p-4 mb-8">
-      <FormLabel class="mb-1">Daily Energy Expenditure</FormLabel>
-      <div class="flex items-baseline gap-1">
-        <span class="text-3xl font-black">{{ tdee.toLocaleString() }}</span>
-        <span class="text-base font-bold text-gray-400">kcal</span>
-      </div>
-    </div>
-
-    <div class="border-t border-gray-100 py-6">
-      <FormLabel class="mb-4">Goals</FormLabel>
-
-      <div class="flex items-center justify-between mb-5">
-        <div>
-          <div class="text-sm font-semibold">Calories</div>
-          <div class="text-[10px] text-gray-400">TDEE: {{ tdee.toLocaleString() }}kcal</div>
+    <section>
+      <h2 :class="[sectionLabelClass, 'px-1 mb-2']">Goals</h2>
+      <div class="divide-y divide-border rounded-xl border border-border bg-card shadow-xs">
+        <div class="flex items-center justify-between gap-4 px-4 py-3">
+          <div class="min-w-0">
+            <div class="text-sm font-medium">Calories</div>
+            <div class="text-xs text-muted-foreground">TDEE: {{ tdee.toLocaleString() }}kcal</div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <input
+              type="number"
+              inputmode="numeric"
+              :value="calorieGoal ?? ''"
+              :placeholder="tdee.toLocaleString()"
+              @input="setCalorieGoal"
+              :class="[inputClass, 'w-20 text-right font-medium']"
+            />
+            <span class="w-7 text-xs text-muted-foreground">kcal</span>
+          </div>
         </div>
-        <div class="flex items-baseline gap-1">
-          <input
-            type="number"
-            inputmode="numeric"
-            :value="calorieGoal ?? ''"
-            :placeholder="tdee.toLocaleString()"
-            @input="setCalorieGoal"
-            class="w-20 text-right border-b-2 border-black text-xl font-bold outline-none bg-transparent pb-0.5 placeholder:text-gray-300 placeholder:font-normal"
-          />
-          <span class="text-sm text-gray-400">kcal</span>
-        </div>
-      </div>
 
-      <div class="flex items-center justify-between mb-5">
-        <div>
-          <div class="text-sm font-semibold">Protein</div>
-          <div class="text-[10px] text-gray-400">Calculated: {{ calculatedProteinGoal }}g</div>
+        <div class="flex items-center justify-between gap-4 px-4 py-3">
+          <div class="min-w-0">
+            <div class="text-sm font-medium">Protein</div>
+            <div class="text-xs text-muted-foreground">Calculated: {{ calculatedProteinGoal }}g</div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <input
+              type="number"
+              inputmode="numeric"
+              :value="proteinGoal"
+              @change="setProteinGoal"
+              :class="[inputClass, 'w-20 text-right font-medium']"
+            />
+            <span class="w-7 text-xs text-muted-foreground">g</span>
+          </div>
         </div>
-        <div class="flex items-baseline gap-1">
-          <input
-            type="number"
-            inputmode="numeric"
-            :value="proteinGoal"
-            @change="setProteinGoal"
-            class="w-16 text-right border-b-2 border-black text-xl font-bold outline-none bg-transparent pb-0.5"
-          />
-          <span class="text-sm text-gray-400">g</span>
-        </div>
-      </div>
 
-      <div class="flex items-center justify-between mb-5">
-        <div>
-          <div class="text-sm font-semibold">Carbs</div>
-          <div class="text-[10px] text-gray-400">Calculated: {{ calculatedCarbsGoal }}g (remaining calories)</div>
+        <div class="flex items-center justify-between gap-4 px-4 py-3">
+          <div class="min-w-0">
+            <div class="text-sm font-medium">Carbs</div>
+            <div class="text-xs text-muted-foreground">Calculated: {{ calculatedCarbsGoal }}g (remaining calories)</div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <input
+              type="number"
+              inputmode="numeric"
+              :value="carbsGoalOverride ?? ''"
+              :placeholder="String(calculatedCarbsGoal)"
+              @input="setCarbsGoal"
+              :class="[inputClass, 'w-20 text-right font-medium']"
+            />
+            <span class="w-7 text-xs text-muted-foreground">g</span>
+          </div>
         </div>
-        <div class="flex items-baseline gap-1">
-          <input
-            type="number"
-            inputmode="numeric"
-            :value="carbsGoalOverride ?? ''"
-            :placeholder="String(calculatedCarbsGoal)"
-            @input="setCarbsGoal"
-            class="w-16 text-right border-b-2 border-black text-xl font-bold outline-none bg-transparent pb-0.5 placeholder:text-gray-300 placeholder:font-normal"
-          />
-          <span class="text-sm text-gray-400">g</span>
-        </div>
-      </div>
 
-      <div class="flex items-center justify-between mb-5">
-        <div>
-          <div class="text-sm font-semibold">Fat</div>
-          <div class="text-[10px] text-gray-400">Calculated: {{ calculatedFatGoal }}g (30% of calories)</div>
+        <div class="flex items-center justify-between gap-4 px-4 py-3">
+          <div class="min-w-0">
+            <div class="text-sm font-medium">Fat</div>
+            <div class="text-xs text-muted-foreground">Calculated: {{ calculatedFatGoal }}g (30% of calories)</div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <input
+              type="number"
+              inputmode="numeric"
+              :value="fatGoalOverride ?? ''"
+              :placeholder="String(calculatedFatGoal)"
+              @input="setFatGoal"
+              :class="[inputClass, 'w-20 text-right font-medium']"
+            />
+            <span class="w-7 text-xs text-muted-foreground">g</span>
+          </div>
         </div>
-        <div class="flex items-baseline gap-1">
-          <input
-            type="number"
-            inputmode="numeric"
-            :value="fatGoalOverride ?? ''"
-            :placeholder="String(calculatedFatGoal)"
-            @input="setFatGoal"
-            class="w-16 text-right border-b-2 border-black text-xl font-bold outline-none bg-transparent pb-0.5 placeholder:text-gray-300 placeholder:font-normal"
-          />
-          <span class="text-sm text-gray-400">g</span>
-        </div>
-      </div>
 
-      <div class="flex items-center justify-between mb-5">
-        <div>
-          <div class="text-sm font-semibold">Fiber</div>
-          <div class="text-[10px] text-gray-400">WHO: 25g</div>
+        <div class="flex items-center justify-between gap-4 px-4 py-3">
+          <div class="min-w-0">
+            <div class="text-sm font-medium">Fiber</div>
+            <div class="text-xs text-muted-foreground">WHO: 25g</div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <input
+              type="number"
+              inputmode="numeric"
+              :value="fiberGoal"
+              @change="setFiberGoal"
+              :class="[inputClass, 'w-20 text-right font-medium']"
+            />
+            <span class="w-7 text-xs text-muted-foreground">g</span>
+          </div>
         </div>
-        <div class="flex items-baseline gap-1">
-          <input
-            type="number"
-            inputmode="numeric"
-            :value="fiberGoal"
-            @change="setFiberGoal"
-            class="w-16 text-right border-b-2 border-black text-xl font-bold outline-none bg-transparent pb-0.5"
-          />
-          <span class="text-sm text-gray-400">g</span>
+
+        <div class="flex items-center justify-between gap-4 px-4 py-3">
+          <div class="min-w-0">
+            <div class="text-sm font-medium">Water</div>
+            <div class="text-xs text-muted-foreground">Default: {{ calculatedWaterGoal.toLocaleString() }}ml (30ml/kg)</div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <input
+              type="number"
+              inputmode="numeric"
+              :value="waterGoalOverride ?? ''"
+              :placeholder="calculatedWaterGoal.toLocaleString()"
+              @input="setWaterGoal"
+              :class="[inputClass, 'w-20 text-right font-medium']"
+            />
+            <span class="w-7 text-xs text-muted-foreground">ml</span>
+          </div>
         </div>
       </div>
-
-      <div class="flex items-center justify-between">
-        <div>
-          <div class="text-sm font-semibold">Water</div>
-          <div class="text-[10px] text-gray-400">Default: {{ calculatedWaterGoal.toLocaleString() }}ml (30ml/kg)</div>
-        </div>
-        <div class="flex items-baseline gap-1">
-          <input
-            type="number"
-            inputmode="numeric"
-            :value="waterGoalOverride ?? ''"
-            :placeholder="calculatedWaterGoal.toLocaleString()"
-            @input="setWaterGoal"
-            class="w-20 text-right border-b-2 border-black text-xl font-bold outline-none bg-transparent pb-0.5 placeholder:text-gray-300 placeholder:font-normal"
-          />
-          <span class="text-sm text-gray-400">ml</span>
-        </div>
-      </div>
-    </div>
+    </section>
 
     <!-- Advanced / Supabase sync -->
-    <div class="border-t border-gray-100 pt-6">
+    <section>
       <button
-        class="flex items-center justify-between w-full text-left mb-4"
+        class="flex h-9 w-full items-center justify-between rounded-md px-1 text-left transition-colors duration-100 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+        :class="sectionLabelClass"
+        :aria-expanded="advancedOpen"
         @click="advancedOpen = !advancedOpen"
       >
-        <FormLabel class="pointer-events-none">Advanced</FormLabel>
-        <span class="text-xs text-gray-400 transition-transform" :class="advancedOpen ? 'rotate-90' : ''">▶</span>
+        Advanced
+        <IcnChevRight class="size-4 transition-transform duration-150" :class="advancedOpen && 'rotate-90'" />
       </button>
 
-      <div v-if="advancedOpen" class="space-y-5">
+      <div v-if="advancedOpen" class="mt-2 space-y-5 rounded-xl border border-border bg-card p-4 shadow-xs">
         <!-- Instructions -->
-        <p class="text-xs text-gray-400 leading-relaxed">
+        <p class="text-xs text-muted-foreground leading-relaxed">
           Connect your own Supabase project for cloud backup and multi-device sync.
-          Run the SQL files in <code class="bg-gray-100 px-1">supabase/migrations/</code> in order first.
+          Run the SQL files in <code class="rounded bg-muted px-1 py-0.5 font-mono text-[0.6875rem] text-foreground">supabase/migrations/</code> in order first.
         </p>
 
         <div>
-          <FormLabel class="mb-1">Supabase URL</FormLabel>
+          <FormLabel class="mb-2">Supabase URL</FormLabel>
           <FormInput
             v-model="supabaseUrl"
-            variant="field"
-            class="w-full text-sm"
+            class="w-full"
             placeholder="https://xxxx.supabase.co"
           />
         </div>
 
         <div>
-          <FormLabel class="mb-1">Anon Key</FormLabel>
+          <FormLabel class="mb-2">Anon Key</FormLabel>
           <input
             :value="supabaseAnonKey"
             type="password"
             autocomplete="off"
             placeholder="eyJ…"
-            class="w-full outline-none bg-transparent border-b-2 border-black pb-1 text-xl font-bold placeholder-gray-200"
+            :class="[inputClass, 'w-full']"
             @input="supabaseAnonKey = ($event.target as HTMLInputElement).value"
           />
         </div>
@@ -302,7 +307,7 @@ const syncLabel = computed(() => {
         <div class="space-y-2">
           <span
             class="text-xs font-medium"
-            :class="syncStatus === 'error' ? 'text-red-500' : 'text-gray-400'"
+            :class="syncStatus === 'error' ? 'text-destructive' : 'text-muted-foreground'"
           >{{ syncLabel }}</span>
           <div class="flex justify-between gap-2">
             <HoldDeleteButton
@@ -317,6 +322,6 @@ const syncLabel = computed(() => {
         </div>
 
       </div>
-    </div>
+    </section>
   </div>
 </template>

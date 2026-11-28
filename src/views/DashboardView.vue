@@ -5,6 +5,9 @@ import { useFoodEntries } from '@/composables/useFoodEntries'
 import { useProfile } from '@/composables/useProfile'
 import IcnChevLeft from '~icons/lucide/chevron-left'
 import IcnChevRight from '~icons/lucide/chevron-right'
+import IcnX from '~icons/lucide/x'
+import IconButton from '@/components/ui/IconButton.vue'
+import { inputClass, segmentClass, segmentedClass } from '@/components/ui/classes'
 
 type Stat = 'kcal' | 'protein' | 'fiber' | 'carbs' | 'fat' | 'water'
 type Period = 'week' | 'month'
@@ -169,6 +172,8 @@ const yTicks = computed(() => {
 
 const slotW = computed(() => innerW / days.value.length)
 const barW = computed(() => Math.max(slotW.value, 1))
+// Drawn bars leave a gap within their slot; the tap target still covers the whole slot.
+const barGap = computed(() => slotW.value * 0.25)
 
 function barX(i: number) { return PL + i * slotW.value }
 function valToY(v: number) { return PT + innerH - (v / chartMax.value) * innerH }
@@ -220,68 +225,68 @@ const stats: { key: Stat; label: string }[] = [
 </script>
 
 <template>
-  <div class="flex flex-col min-h-full pb-8">
+  <div class="flex flex-col min-h-full pt-12 pb-8">
     <!-- Period navigation -->
-    <div class="flex items-center px-4 py-4 gap-2">
-      <button class="p-1.5 text-gray-400 hover:text-gray-700 transition-colors" @click="prev">
-        <IcnChevLeft class="w-4 h-4" />
-      </button>
-      <span class="flex-1 text-center text-sm font-semibold">{{ periodLabel }}</span>
-      <button class="p-1.5 text-gray-400 hover:text-gray-700 transition-colors" @click="next">
-        <IcnChevRight class="w-4 h-4" />
-      </button>
+    <div class="flex items-center px-4 pb-3 gap-2">
+      <IconButton aria-label="Previous period" @click="prev">
+        <IcnChevLeft class="size-4" />
+      </IconButton>
+      <span class="flex-1 text-center text-sm font-medium">{{ periodLabel }}</span>
+      <IconButton aria-label="Next period" @click="next">
+        <IcnChevRight class="size-4" />
+      </IconButton>
     </div>
 
     <!-- Bar chart -->
-    <div class="px-2">
+    <div class="mx-4 rounded-xl border border-border bg-card px-1 pt-2 shadow-xs">
       <svg :viewBox="`0 0 ${W} ${H}`" class="w-full" aria-hidden="true">
         <!-- Y-axis gridlines + labels -->
         <g v-for="tick in yTicks" :key="tick">
           <line
             :x1="PL" :y1="valToY(tick)"
             :x2="PL + innerW" :y2="valToY(tick)"
-            stroke="#e5e7eb" stroke-width="0.5"
+            class="stroke-foreground/10" stroke-width="0.5"
           />
           <text
             :x="PL - 4" :y="valToY(tick) + 3.5"
-            text-anchor="end" font-size="8.5" fill="#9ca3af"
+            text-anchor="end" font-size="8.5" class="fill-muted-foreground tabular-nums"
           >{{ tick.toLocaleString() }}</text>
         </g>
 
-        <!-- Min line — grey, 1px -->
+        <!-- Min line — muted, 1px -->
         <g v-if="minY !== null">
           <line
             :x1="PL" :y1="minY"
             :x2="PL + innerW" :y2="minY"
-            stroke="#9ca3af" stroke-width="1" stroke-dasharray="4 3"
+            class="stroke-muted-foreground" stroke-width="1" stroke-dasharray="4 3"
           />
           <text
             :x="PL + innerW + 4" :y="minY + 3.5"
-            text-anchor="start" font-size="8.5" fill="#9ca3af"
+            text-anchor="start" font-size="8.5" class="fill-muted-foreground"
           >min</text>
         </g>
 
-        <!-- Goal line — black, 1px -->
+        <!-- Goal line — foreground, 1px -->
         <line
           :x1="PL" :y1="goalY"
           :x2="PL + innerW" :y2="goalY"
-          stroke="#111827" stroke-width="1" stroke-dasharray="4 3"
+          class="stroke-foreground" stroke-width="1" stroke-dasharray="4 3"
         />
         <text
           :x="PL + innerW + 4" :y="goalY + 3.5"
-          text-anchor="start" font-size="8.5" fill="#111827"
+          text-anchor="start" font-size="8.5" font-weight="500" class="fill-foreground"
         >goal</text>
 
-        <!-- Max line — grey, 1px -->
+        <!-- Max line — muted, 1px -->
         <g v-if="maxY !== null">
           <line
             :x1="PL" :y1="maxY"
             :x2="PL + innerW" :y2="maxY"
-            stroke="#9ca3af" stroke-width="1" stroke-dasharray="4 3"
+            class="stroke-muted-foreground" stroke-width="1" stroke-dasharray="4 3"
           />
           <text
             :x="PL + innerW + 4" :y="maxY + 3.5"
-            text-anchor="start" font-size="8.5" fill="#9ca3af"
+            text-anchor="start" font-size="8.5" class="fill-muted-foreground"
           >max</text>
         </g>
 
@@ -289,9 +294,11 @@ const stats: { key: Stat; label: string }[] = [
         <rect
           v-for="(d, i) in chartData"
           :key="d.date"
-          :x="barX(i)" :y="valToY(d.value)"
-          :width="barW" :height="barHeight(d.value)"
-          :fill="d.date === effectiveSelected ? '#111827' : '#d1d5db'"
+          :x="barX(i) + barGap / 2" :y="valToY(d.value)"
+          :width="Math.max(barW - barGap, 1)" :height="barHeight(d.value)"
+          rx="1.5"
+          class="transition-colors duration-100"
+          :class="d.date === effectiveSelected ? 'fill-primary' : 'fill-foreground/15'"
         />
 
         <!-- Full-height tap targets (mobile) -->
@@ -309,72 +316,78 @@ const stats: { key: Stat; label: string }[] = [
         <text
           v-for="l in xLabels" :key="l.i"
           :x="barX(l.i) + barW / 2" :y="H - 3"
-          text-anchor="middle" font-size="8" fill="#9ca3af"
+          text-anchor="middle" font-size="8" class="fill-muted-foreground"
         >{{ l.label }}</text>
       </svg>
-    </div>
 
-    <!-- Selected bar info -->
-    <div class="px-5 h-7 flex items-center justify-between">
-      <span v-if="selectedBarLabel" class="text-xs text-gray-400">{{ selectedBarLabel }}</span>
-      <span v-if="selectedBar" class="text-sm font-bold ml-auto">
-        {{ Math.round(selectedBar.value).toLocaleString() }}
-        <span class="text-xs font-normal text-gray-400">{{ statUnit }}</span>
-      </span>
+      <!-- Selected bar info -->
+      <div class="flex h-9 items-center justify-between border-t border-border px-3">
+        <span v-if="selectedBarLabel" class="text-xs text-muted-foreground">{{ selectedBarLabel }}</span>
+        <span v-if="selectedBar" class="text-sm font-semibold tabular-nums ml-auto">
+          {{ Math.round(selectedBar.value).toLocaleString() }}
+          <span class="text-xs font-normal text-muted-foreground">{{ statUnit }}</span>
+        </span>
+      </div>
     </div>
 
     <!-- Controls -->
-    <div class="px-5 pt-2 space-y-3">
+    <div class="px-4 pt-4 space-y-3">
       <!-- Stat selector -->
-      <div class="grid grid-cols-3 gap-2">
+      <div :class="[segmentedClass, 'grid grid-cols-3 gap-0.5']">
         <button
           v-for="s in stats" :key="s.key"
-          class="flex-1 py-1.5 rounded-lg text-xs font-semibold uppercase tracking-wider transition-colors"
-          :class="stat === s.key ? 'bg-black text-white' : 'bg-gray-100 text-gray-400'"
+          :class="segmentClass(stat === s.key)"
+          :aria-pressed="stat === s.key"
           @click="stat = s.key"
         >{{ s.label }}</button>
       </div>
 
       <!-- Period selector -->
-      <div class="flex gap-2">
+      <div :class="[segmentedClass, 'grid grid-cols-2']">
         <button
           v-for="p in [{ key: 'week' as Period, label: 'Week' }, { key: 'month' as Period, label: 'Month' }]"
           :key="p.key"
-          class="flex-1 py-1.5 rounded-lg text-xs font-semibold uppercase tracking-wider transition-colors"
-          :class="period === p.key ? 'bg-black text-white' : 'bg-gray-100 text-gray-400'"
+          :class="segmentClass(period === p.key)"
+          :aria-pressed="period === p.key"
           @click="setPeriod(p.key)"
         >{{ p.label }}</button>
       </div>
 
       <!-- Min / Max thresholds -->
-      <div class="flex gap-4 pt-1">
+      <div class="flex flex-wrap gap-x-5 gap-y-2 pt-1">
         <div class="flex items-center gap-2">
-          <span class="text-xs font-semibold uppercase tracking-wider text-gray-400 w-8">Min</span>
+          <span class="w-8 text-xs font-medium text-muted-foreground">Min</span>
           <input
             type="number" min="0" placeholder="—"
             v-model="currentMinStr"
-            class="w-20 text-sm font-bold text-right bg-transparent border-b border-gray-200 focus:border-black focus:outline-none"
+            :class="[inputClass, 'w-20 text-right font-medium']"
           />
-          <span class="text-xs text-gray-400">{{ statUnit }}</span>
-          <button
+          <span class="text-xs text-muted-foreground">{{ statUnit }}</span>
+          <IconButton
             v-if="minValue != null"
-            class="ml-1 text-xs text-gray-300 hover:text-gray-500 transition-colors"
+            size="sm"
+            aria-label="Clear min"
             @click="currentMinStr = ''"
-          >✕</button>
+          >
+            <IcnX class="size-3.5" />
+          </IconButton>
         </div>
         <div class="flex items-center gap-2">
-          <span class="text-xs font-semibold uppercase tracking-wider text-gray-800 w-8">Max</span>
+          <span class="w-8 text-xs font-medium text-muted-foreground">Max</span>
           <input
             type="number" min="0" placeholder="—"
             v-model="currentMaxStr"
-            class="w-20 text-sm font-bold text-right bg-transparent border-b border-gray-200 focus:border-black focus:outline-none"
+            :class="[inputClass, 'w-20 text-right font-medium']"
           />
-          <span class="text-xs text-gray-400">{{ statUnit }}</span>
-          <button
+          <span class="text-xs text-muted-foreground">{{ statUnit }}</span>
+          <IconButton
             v-if="maxValue != null"
-            class="ml-1 text-xs text-gray-300 hover:text-gray-500 transition-colors"
+            size="sm"
+            aria-label="Clear max"
             @click="currentMaxStr = ''"
-          >✕</button>
+          >
+            <IcnX class="size-3.5" />
+          </IconButton>
         </div>
       </div>
     </div>

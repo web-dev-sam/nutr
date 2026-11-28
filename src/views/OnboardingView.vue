@@ -47,15 +47,15 @@ function submit() {
 </script>
 
 <template>
-  <div class="h-dvh flex flex-col px-6 py-10 overflow-y-auto">
+  <div class="h-dvh flex flex-col bg-background px-6 py-10 overflow-y-auto">
     <div class="mb-10">
-      <h1 class="text-4xl font-black tracking-tight">Nutr.</h1>
-      <p class="text-gray-500 mt-1 text-sm">Configure your baseline.</p>
+      <h1 class="text-3xl font-semibold tracking-tight">Nutr.</h1>
+      <p class="text-muted-foreground mt-1 text-sm">Configure your baseline.</p>
     </div>
 
-    <div class="grid grid-cols-3 gap-4 mb-8">
+    <div class="grid grid-cols-3 gap-3 mb-8">
       <div>
-        <FormLabel class="mb-1">Weight (kg)</FormLabel>
+        <FormLabel class="mb-2">Weight (kg)</FormLabel>
         <FormInput
           v-model="form.weight"
           variant="field"
@@ -66,7 +66,7 @@ function submit() {
         />
       </div>
       <div>
-        <FormLabel class="mb-1">Height (cm)</FormLabel>
+        <FormLabel class="mb-2">Height (cm)</FormLabel>
         <FormInput
           v-model="form.height"
           variant="field"
@@ -77,7 +77,7 @@ function submit() {
         />
       </div>
       <div>
-        <FormLabel class="mb-1">Age</FormLabel>
+        <FormLabel class="mb-2">Age</FormLabel>
         <FormInput
           v-model="form.age"
           variant="field"

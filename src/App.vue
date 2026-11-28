@@ -16,6 +16,11 @@ const { hasProfile } = useProfile()
 const { isConfigured } = useSupabase()
 type Tab = 'log' | 'progress' | 'profile'
 const activeTab = ref<Tab>('log')
+const tabs = [
+  { key: 'log', label: 'Log', icon: IcnLog },
+  { key: 'progress', label: 'Progress', icon: IcnProgress },
+  { key: 'profile', label: 'Profile', icon: IcnProfile },
+] as const
 
 const { startWatching, flushAndPull, syncStatus } = useSupabaseSync()
 onMounted(() => {
@@ -25,7 +30,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="mx-auto max-w-[600px] h-dvh flex flex-col bg-white select-none overflow-hidden">
+  <div class="mx-auto max-w-[600px] h-dvh flex flex-col bg-background select-none overflow-hidden">
     <OnboardingView v-if="!hasProfile" />
     <template v-else>
       <div class="flex-1 overflow-hidden relative">
@@ -50,45 +55,33 @@ onMounted(() => {
 
         <button
           v-if="isConfigured"
-          class="absolute top-4 right-4 z-50 p-1.5 transition-colors"
+          class="absolute top-3 right-3 z-50 flex size-8 items-center justify-center rounded-md transition-colors duration-100 outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
           :class="{
-            'text-gray-300 hover:text-gray-500': syncStatus !== 'syncing' && syncStatus !== 'error',
-            'text-blue-400 animate-spin': syncStatus === 'syncing',
-            'text-red-400 hover:text-red-500': syncStatus === 'error',
+            'text-muted-foreground hover:text-foreground': syncStatus !== 'syncing' && syncStatus !== 'error',
+            'text-primary': syncStatus === 'syncing',
+            'text-destructive': syncStatus === 'error',
           }"
+          aria-label="Sync"
           @click="flushAndPull"
         >
-          <IcnRefresh class="w-4 h-4" />
+          <IcnRefresh class="size-3.5" :class="syncStatus === 'syncing' && 'animate-spin'" />
         </button>
       </div>
 
       <nav
-        class="flex border-t border-gray-200 bg-white shrink-0"
-        style="padding-bottom: env(safe-area-inset-bottom)"
+        class="flex gap-1 border-t border-border bg-background px-2 pt-1.5 shrink-0"
+        style="padding-bottom: max(0.375rem, env(safe-area-inset-bottom))"
       >
         <button
-          class="flex-1 flex flex-col items-center justify-center py-3 gap-1 transition-colors"
-          :class="activeTab === 'log' ? 'text-black' : 'text-gray-400'"
-          @click="activeTab = 'log'"
+          v-for="t in tabs"
+          :key="t.key"
+          class="flex-1 flex flex-col items-center justify-center gap-1 rounded-md py-1.5 transition-colors duration-100 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          :class="activeTab === t.key ? 'bg-muted text-foreground' : 'text-muted-foreground hover:text-foreground'"
+          :aria-current="activeTab === t.key ? 'page' : undefined"
+          @click="activeTab = t.key"
         >
-          <IcnLog class="w-5 h-5" />
-          <span class="text-[10px] font-semibold uppercase tracking-widest">Log</span>
-        </button>
-        <button
-          class="flex-1 flex flex-col items-center justify-center py-3 gap-1 transition-colors"
-          :class="activeTab === 'progress' ? 'text-black' : 'text-gray-400'"
-          @click="activeTab = 'progress'"
-        >
-          <IcnProgress class="w-5 h-5" />
-          <span class="text-[10px] font-semibold uppercase tracking-widest">Progress</span>
-        </button>
-        <button
-          class="flex-1 flex flex-col items-center justify-center py-3 gap-1 transition-colors"
-          :class="activeTab === 'profile' ? 'text-black' : 'text-gray-400'"
-          @click="activeTab = 'profile'"
-        >
-          <IcnProfile class="w-5 h-5" />
-          <span class="text-[10px] font-semibold uppercase tracking-widest">Profile</span>
+          <component :is="t.icon" class="size-5" />
+          <span class="text-[11px] font-medium">{{ t.label }}</span>
         </button>
       </nav>
     </template>

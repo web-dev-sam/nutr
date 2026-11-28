@@ -3,26 +3,23 @@ import { computed } from 'vue'
 
 const props = withDefaults(defineProps<{
   variant?: 'default' | 'primary' | 'danger'
-  size?: 'xs' | 'sm' | 'md' | 'lg'
+  size?: 'xs' | 'sm' | 'md' | 'lg' | 'icon'
   disabled?: boolean
 }>(), { variant: 'default', size: 'sm' })
 
 const classes = computed(() => {
   const sizeClasses: Record<string, string> = {
-    xs: 'gap-1.5 px-2 py-1.5 text-xs',
-    sm: 'gap-1.5 px-3 py-1.5 text-xs',
-    md: 'gap-1.5 px-3 py-2 text-xs',
-    lg: 'gap-2 py-4 text-xs',
+    xs: 'h-7 gap-1 px-2 text-xs',
+    sm: 'h-8 gap-1.5 px-2.5 text-[0.8125rem]',
+    md: 'h-8 gap-1.5 px-3 text-[0.8125rem]',
+    lg: 'h-11 gap-2 px-3 text-sm',
+    icon: 'size-11',
   }
-  const isLg = props.size === 'lg'
   const variantClasses: Record<string, string> = {
-    default: isLg
-      ? 'border border-gray-300 text-gray-500 active:bg-gray-100'
-      : 'border border-gray-300 active:bg-gray-100 disabled:border-gray-200 disabled:text-gray-300 disabled:cursor-not-allowed',
-    primary: isLg
-      ? 'border border-black active:opacity-70'
-      : 'border border-black active:bg-black active:text-white',
-    danger: 'border border-red-200 text-red-500 active:bg-red-50',
+    default:
+      'bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] active:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_8%)]',
+    primary: 'bg-primary/10 text-primary hover:bg-primary/15 active:bg-primary/20',
+    danger: 'bg-destructive/10 text-destructive hover:bg-destructive/15 active:bg-destructive/20',
   }
   return [sizeClasses[props.size], variantClasses[props.variant]]
 })
@@ -31,7 +28,7 @@ const classes = computed(() => {
 <template>
   <button
     :disabled="disabled"
-    class="flex items-center justify-center font-bold uppercase tracking-widest transition-colors focus-visible:outline-none"
+    class="inline-flex items-center justify-center rounded-md font-medium whitespace-nowrap transition-colors duration-100 outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
     :class="classes"
   >
     <slot />

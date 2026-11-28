@@ -15,6 +15,7 @@ import FormInput from './ui/FormInput.vue'
 import NutrInput from './ui/NutrInput.vue'
 import ErrorBanner from './ui/ErrorBanner.vue'
 import IconButton from './ui/IconButton.vue'
+import { segmentClass, segmentedClass } from './ui/classes'
 import IcnScan from '~icons/lucide/scan-barcode'
 
 interface EditingEntry extends Partial<FoodEntry> {
@@ -238,11 +239,11 @@ function submit() {
     @close="emit('close')"
   >
     <div class="overflow-y-auto flex-1">
-      <div class="px-5 py-5 space-y-6">
+      <div class="px-5 py-5 space-y-5">
 
         <!-- Food name -->
         <div class="relative">
-          <FormLabel class="mb-1">Food Name</FormLabel>
+          <FormLabel class="mb-2">Food Name</FormLabel>
           <div class="flex items-center gap-2">
             <FormInput
               v-model="name"
@@ -252,23 +253,23 @@ function submit() {
               @focus="suggestionsOpen = true"
               @blur="hideSuggestions"
             />
-            <IconButton variant="outlined" @click="showScanner = true">
-              <IcnScan class="w-4 h-4" />
+            <IconButton variant="outlined" aria-label="Scan barcode" @click="showScanner = true">
+              <IcnScan class="size-4" />
             </IconButton>
           </div>
 
           <div
             v-if="suggestionsOpen && suggestions.length > 0"
-            class="absolute top-full left-0 right-0 bg-white border border-gray-200 z-10 shadow-lg max-h-48 overflow-y-auto"
+            class="absolute top-full inset-x-0 z-10 mt-1 max-h-60 overflow-y-auto rounded-lg border border-foreground/10 bg-popover p-1 text-popover-foreground shadow-md"
           >
             <button
               v-for="s in suggestions"
               :key="s.name"
-              class="w-full text-left px-4 py-2.5 border-b border-gray-100 last:border-0 active:bg-gray-100"
+              class="w-full rounded-md px-2.5 py-2 text-left transition-colors duration-100 hover:bg-accent active:bg-accent"
               @mousedown.prevent="applySuggestion(s)"
             >
               <div class="text-sm font-medium truncate">{{ s.name }}</div>
-              <div class="text-[10px] text-gray-400 mt-0.5">
+              <div class="text-xs text-muted-foreground tabular-nums mt-0.5 truncate">
                 {{ s.prot }}g PRO · {{ s.kcal }} kcal · {{ s.carb }}g CARB · {{ s.fat }}g FAT · {{ s.fiber }}g FIB
               </div>
             </button>
@@ -277,7 +278,7 @@ function submit() {
 
         <!-- Amount -->
         <div>
-          <FormLabel class="mb-1">Amount (grams)</FormLabel>
+          <FormLabel class="mb-2">Amount (grams)</FormLabel>
           <FormInput
             ref="amountInput"
             v-model="amountStr"
@@ -286,21 +287,21 @@ function submit() {
             @input="lastAmountAutoFilled = false"
           />
           <div class="flex items-center justify-between mt-1.5">
-            <span v-if="lastAmountAutoFilled" class="text-[10px] text-gray-400 font-medium">
+            <span v-if="lastAmountAutoFilled" class="text-xs text-muted-foreground font-medium">
               From last entry
             </span>
-            <span v-else class="text-[10px] text-gray-400">Supports math (e.g. 50 + 25)</span>
-            <span v-if="amountResolved" class="text-[10px] font-bold text-black">
+            <span v-else class="text-xs text-muted-foreground">Supports math (e.g. 50 + 25)</span>
+            <span v-if="amountResolved" class="text-xs font-medium text-foreground tabular-nums">
               = {{ amountResolved }}g
             </span>
           </div>
-          <div v-if="goalHintsText" class="mt-1 text-[10px] text-gray-400">{{ goalHintsText }}</div>
+          <div v-if="goalHintsText" class="mt-1 text-xs text-muted-foreground">{{ goalHintsText }}</div>
         </div>
 
         <!-- Nutritional info -->
         <div>
           <FormLabel class="mb-2">Nutritional info (per 100g)</FormLabel>
-          <div class="grid grid-cols-3 gap-4">
+          <div class="grid grid-cols-3 gap-3">
             <NutrInput v-model="kcalPer100g" label="Cals (g) / 100g" />
             <NutrInput v-model="proteinPer100g" label="Pro (g) / 100g" />
             <NutrInput v-model="fiberPer100g" label="Fib (g) / 100g" />
@@ -312,13 +313,12 @@ function submit() {
         <!-- Meal: preselected from the time of day, one tap to change -->
         <div>
           <FormLabel class="mb-2">Meal</FormLabel>
-          <div class="grid grid-cols-4 gap-2">
+          <div :class="[segmentedClass, 'grid grid-cols-4']">
             <button
               v-for="m in MEALS"
               :key="m.value"
               type="button"
-              class="py-3 border text-[10px] font-bold uppercase tracking-widest transition-colors"
-              :class="meal === m.value ? 'border-black text-black' : 'border-gray-300 text-gray-400 active:bg-gray-100'"
+              :class="segmentClass(meal === m.value)"
               :aria-pressed="meal === m.value"
               @click="meal = m.value"
             >
@@ -330,10 +330,10 @@ function submit() {
 
       <div class="px-5 pb-6 pt-2 space-y-3">
         <ErrorBanner v-if="scanError" :message="scanError">
-          <button class="ml-2 underline text-red-600" @click="showScanner = true">Scan again</button>
+          <button class="ml-2 font-medium underline underline-offset-2" @click="showScanner = true">Scan again</button>
         </ErrorBanner>
 
-        <div v-if="barcodeLoading" class="text-center text-sm text-gray-400">
+        <div v-if="barcodeLoading" class="text-center text-sm text-muted-foreground">
           Looking up product…
         </div>
 

@@ -3,7 +3,7 @@ defineProps<{ message: string }>()
 </script>
 
 <template>
-  <div class="text-sm text-red-500 bg-red-50 px-3 py-2">
+  <div role="alert" class="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
     {{ message }}<slot />
   </div>
 </template>

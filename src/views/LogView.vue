@@ -15,6 +15,7 @@ import DateHeader from '@/components/ui/DateHeader.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import OutlineButton from '@/components/ui/OutlineButton.vue'
 import IconButton from '@/components/ui/IconButton.vue'
+import { sectionLabelClass } from '@/components/ui/classes'
 import FormInput from '@/components/ui/FormInput.vue'
 import type { FoodEntryDraft, FoodGroup } from '@/types'
 import IcnPlus from '~icons/lucide/plus'
@@ -161,40 +162,42 @@ const summaryFat = computed(() => sumNutrient('fat') ?? totalFat.value)
       />
 
       <!-- Summary -->
-      <div class="px-5 py-3">
-        <div class="text-[10px] font-semibold uppercase tracking-widest text-gray-400 mb-2">Summary</div>
-        <div class="flex items-baseline gap-x-4 gap-y-1 flex-wrap">
-          <div class="flex items-baseline gap-1">
-            <span class="text-3xl font-black">{{ r(summaryKcal) }}</span>
-            <span class="text-[10px] font-semibold uppercase tracking-widest text-gray-400">kcal</span>
-          </div>
-          <div class="flex items-baseline gap-1">
-            <span class="text-xl font-black">{{ r(summaryProtein) }}g</span>
-            <span class="text-[10px] font-semibold uppercase tracking-widest text-gray-400">pro</span>
-          </div>
-          <div class="flex items-baseline gap-1">
-            <span class="text-xl font-black">{{ r(summaryCarbs) }}g</span>
-            <span class="text-[10px] font-semibold uppercase tracking-widest text-gray-400">carb</span>
-          </div>
-          <div class="flex items-baseline gap-1">
-            <span class="text-xl font-black">{{ r(summaryFat) }}g</span>
-            <span class="text-[10px] font-semibold uppercase tracking-widest text-gray-400">fat</span>
-          </div>
-          <div class="flex items-baseline gap-1">
-            <span class="text-xl font-black">{{ r(summaryFiber) }}g</span>
-            <span class="text-[10px] font-semibold uppercase tracking-widest text-gray-400">fib</span>
-          </div>
-          <div class="flex items-baseline gap-1">
-            <span class="text-xl font-black">{{ r(totalWater) }}</span>
-            <span class="text-[10px] font-semibold uppercase tracking-widest text-gray-400">ml</span>
+      <div class="px-4 pt-1 pb-2">
+        <div class="rounded-xl border border-border bg-card px-4 py-3.5 shadow-xs">
+          <div :class="[sectionLabelClass, 'mb-2']">Summary</div>
+          <div class="flex items-baseline gap-x-4 gap-y-1 flex-wrap tabular-nums">
+            <div class="flex items-baseline gap-1">
+              <span class="text-3xl font-semibold tracking-tight">{{ r(summaryKcal) }}</span>
+              <span class="text-xs text-muted-foreground">kcal</span>
+            </div>
+            <div class="flex items-baseline gap-1">
+              <span class="text-lg font-semibold">{{ r(summaryProtein) }}g</span>
+              <span class="text-xs text-muted-foreground">pro</span>
+            </div>
+            <div class="flex items-baseline gap-1">
+              <span class="text-lg font-semibold">{{ r(summaryCarbs) }}g</span>
+              <span class="text-xs text-muted-foreground">carb</span>
+            </div>
+            <div class="flex items-baseline gap-1">
+              <span class="text-lg font-semibold">{{ r(summaryFat) }}g</span>
+              <span class="text-xs text-muted-foreground">fat</span>
+            </div>
+            <div class="flex items-baseline gap-1">
+              <span class="text-lg font-semibold">{{ r(summaryFiber) }}g</span>
+              <span class="text-xs text-muted-foreground">fib</span>
+            </div>
+            <div class="flex items-baseline gap-1">
+              <span class="text-lg font-semibold">{{ r(totalWater) }}</span>
+              <span class="text-xs text-muted-foreground">ml</span>
+            </div>
           </div>
         </div>
       </div>
 
       <!-- Selection toolbar -->
-      <div v-if="selectionMode" class="flex items-center px-5 py-3 bg-gray-100 border-b border-gray-200">
-        <span class="text-sm text-gray-500">{{ selectedIds.length }} selected</span>
-        <div class="flex gap-2 ml-auto">
+      <div v-if="selectionMode" class="mx-4 mt-1 flex items-center gap-2 rounded-lg border border-border bg-card py-1.5 pr-1.5 pl-3 shadow-xs">
+        <span class="text-sm text-muted-foreground tabular-nums">{{ selectedIds.length }} selected</span>
+        <div class="flex gap-1.5 ml-auto">
           <AppButton v-if="canCreateGroup" size="sm" @click="startGroupCreation">
             Create Group
           </AppButton>
@@ -205,9 +208,9 @@ const summaryFat = computed(() => sumNutrient('fat') ?? totalFat.value)
       </div>
 
       <!-- Food items -->
-      <div class="mt-1 border-t border-gray-100">
+      <div class="px-2">
         <template v-for="section in mealSections" :key="section.value">
-          <div class="px-5 pt-4 pb-1 text-[10px] font-semibold uppercase tracking-widest text-gray-400">
+          <div :class="[sectionLabelClass, 'px-3 pt-4 pb-1.5']">
             {{ section.label }}
           </div>
           <FoodItem
@@ -223,14 +226,14 @@ const summaryFat = computed(() => sumNutrient('fat') ?? totalFat.value)
             @activate="setActive(id)"
           />
         </template>
-        <div v-if="mealSections.length === 0" class="px-5 py-10 text-center text-sm text-gray-400">
+        <div v-if="mealSections.length === 0" class="px-3 py-10 text-center text-sm text-muted-foreground">
           No entries yet.
         </div>
       </div>
 
       <!-- Groups section (REQ-27–31) -->
-      <div v-if="allGroups.length > 0" class="mt-8 border-t border-gray-100 pb-6">
-        <div class="px-5 pt-4 pb-2 text-[10px] font-semibold uppercase tracking-widest text-gray-400">
+      <div v-if="allGroups.length > 0" class="mt-6 px-2 pb-6">
+        <div :class="[sectionLabelClass, 'px-3 pt-4 pb-1.5']">
           Groups
         </div>
         <GroupItem
@@ -245,35 +248,32 @@ const summaryFat = computed(() => sumNutrient('fat') ?? totalFat.value)
     </div>
 
     <!-- Action bar (pinned, same pattern as nav) -->
-    <div class="shrink-0 border-t border-gray-100 px-5 py-3 flex gap-3">
-      <OutlineButton size="lg" class="flex-1" @click="showQuickScanner = true">
-        <IcnScan class="w-4 h-4" />
-        <!-- Trim the label box to cap height so flex centering aligns the caps with the icon -->
-        <span class="[text-box:trim-both_cap_alphabetic]">Scan</span>
-      </OutlineButton>
+    <div class="shrink-0 border-t border-border bg-background px-4 py-2.5 flex gap-2">
+      <AppButton class="flex-1" @click="showQuickScanner = true">
+        <IcnScan class="size-4" />
+        Scan
+      </AppButton>
       <OutlineButton
-        size="lg"
-        class="px-4"
+        size="icon"
         aria-label="Add entry"
         @click="openAdd"
       >
-        <IcnPlus class="w-4 h-4" />
+        <IcnPlus class="size-4" />
       </OutlineButton>
       <OutlineButton
-        size="lg"
-        class="px-4"
+        size="icon"
+        aria-label="Log water"
         @click="showWaterForm = true"
       >
-        <IcnDroplet class="w-4 h-4" />
+        <IcnDroplet class="size-4" />
       </OutlineButton>
       <OutlineButton
         v-if="!selectionMode && todaysEntries.length >= 2"
-        size="lg"
-        class="px-4"
+        size="icon"
         aria-label="Select entries"
         @click="enterSelectionMode"
       >
-        <IcnListChecks class="w-4 h-4" />
+        <IcnListChecks class="size-4" />
       </OutlineButton>
     </div>
   </div>
@@ -282,20 +282,19 @@ const summaryFat = computed(() => sumNutrient('fat') ?? totalFat.value)
   <Teleport to="body">
     <div
       v-if="showGroupNameModal"
-      class="fixed inset-0 z-50 flex items-center justify-center"
-      style="background: rgba(0,0,0,0.5)"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
       @click.self="showGroupNameModal = false"
     >
-      <div class="bg-white w-72 px-6 py-6">
-        <div class="flex items-center justify-between mb-4">
-          <h3 class="font-black text-lg">Name this group</h3>
-          <IconButton @click="showGroupNameModal = false">
-            <IcnX class="w-5 h-5" />
+      <div class="w-80 rounded-xl border border-border bg-popover p-4 text-popover-foreground shadow-lg">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-base font-semibold">Name this group</h3>
+          <IconButton class="-mr-2" aria-label="Close" @click="showGroupNameModal = false">
+            <IcnX class="size-4" />
           </IconButton>
         </div>
         <FormInput
           v-model="groupName"
-          class="w-full mb-6"
+          class="w-full mb-4"
           placeholder="e.g. Breakfast prep"
           autofocus
           @keyup.enter="confirmGroup"

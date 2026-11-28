@@ -32,18 +32,18 @@ function logRecent(r: { name: string; amount: number }) {
         <button
           v-for="r in recents"
           :key="r.name + r.amount"
-          class="flex items-baseline gap-1.5 px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 transition-colors"
+          class="flex items-center gap-1.5 h-8 px-2.5 rounded-md bg-secondary transition-colors duration-100 hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] outline-none focus-visible:ring-2 focus-visible:ring-ring"
           @click="logRecent(r)"
         >
-          <span class="text-sm font-bold">
-            {{ r.amount }}<span class="text-xs font-normal text-gray-400">ml</span>
+          <span class="text-sm font-medium tabular-nums">
+            {{ r.amount }}<span class="text-xs font-normal text-muted-foreground">ml</span>
           </span>
-          <span v-if="r.name !== 'Water'" class="text-xs text-gray-400">{{ r.name }}</span>
+          <span v-if="r.name !== 'Water'" class="text-xs text-muted-foreground">{{ r.name }}</span>
         </button>
       </div>
 
       <div>
-        <FormLabel class="mb-1">Amount (ml)</FormLabel>
+        <FormLabel class="mb-2">Amount (ml)</FormLabel>
         <FormInput
           v-model="amountStr"
           class="w-full"
@@ -55,10 +55,10 @@ function logRecent(r: { name: string; amount: number }) {
       </div>
 
       <div>
-        <FormLabel class="mb-1">Name (optional)</FormLabel>
+        <FormLabel class="mb-2">Name (optional)</FormLabel>
         <FormInput
           v-model="name"
-          class="w-full text-sm text-gray-500"
+          class="w-full"
           placeholder="e.g. Frieren cup"
           @keyup.enter="submit"
         />

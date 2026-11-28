@@ -43,22 +43,22 @@ function submit() {
   >
     <div class="px-5 py-6 space-y-4">
       <div>
-        <FormLabel class="mb-1">Amount consumed</FormLabel>
+        <FormLabel class="mb-2">Amount consumed</FormLabel>
         <FormInput
           v-model="input"
-          class="w-full text-2xl font-black"
+          class="w-full font-semibold"
           inputmode="decimal"
           placeholder="0.5 or 50"
           autofocus
         />
         <div class="flex items-center justify-between mt-2">
-          <span class="text-[10px] text-gray-400">0.5 = 50% · 50 = 50%</span>
-          <span v-if="displayPct != null" class="text-sm font-bold">{{ displayPct }}%</span>
+          <span class="text-xs text-muted-foreground">0.5 = 50% · 50 = 50%</span>
+          <span v-if="displayPct != null" class="text-sm font-medium tabular-nums">{{ displayPct }}%</span>
         </div>
       </div>
 
       <!-- REQ-30: warning if over 100%, not blocked -->
-      <div v-if="overLimit" class="text-sm text-amber-600 bg-amber-50 px-3 py-2">
+      <div v-if="overLimit" role="alert" class="rounded-md bg-warning/10 px-3 py-2 text-sm text-warning">
         Warning: this exceeds 100% of the batch total.
       </div>
 

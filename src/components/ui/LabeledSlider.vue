@@ -17,9 +17,9 @@ const emit = defineEmits<{ 'update:modelValue': [value: number] }>()
 
 <template>
   <div class="mb-6">
-    <div class="flex items-center justify-between mb-2">
+    <div class="flex items-center justify-between mb-3">
       <FormLabel tag="span">{{ label }}</FormLabel>
-      <span class="text-sm font-semibold">{{ valueLabel }}</span>
+      <span class="text-sm font-medium">{{ valueLabel }}</span>
     </div>
     <input
       type="range"
@@ -29,9 +29,9 @@ const emit = defineEmits<{ 'update:modelValue': [value: number] }>()
       :step="step"
       @input="emit('update:modelValue', parseFloat(($event.target as HTMLInputElement).value))"
     />
-    <div class="flex justify-between mt-1.5">
-      <span class="text-[10px] text-gray-400">{{ minLabel }}</span>
-      <span class="text-[10px] text-gray-400">{{ maxLabel }}</span>
+    <div class="flex justify-between mt-2">
+      <span class="text-xs text-muted-foreground">{{ minLabel }}</span>
+      <span class="text-xs text-muted-foreground">{{ maxLabel }}</span>
     </div>
   </div>
 </template>
